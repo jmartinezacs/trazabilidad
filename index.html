@@ -620,7 +620,7 @@
       </div>
       <div class="filter-bar">
         <input id="f-materias-primas" placeholder="Buscar materia prima…">
-        <button class="btn-primary" id="btn-nueva-mp" style="width:auto; margin:0; padding:9px 18px;">+ Nueva materia prima</button>
+        <button class="btn-primary" id="btn-nueva-mp" data-requiere-rol="Almacen" style="display:none; width:auto; margin:0; padding:9px 18px;">+ Nueva materia prima</button>
       </div>
       <div class="card">
         <table>
@@ -655,8 +655,8 @@
       </div>
       <div class="card">
         <table>
-          <thead><tr><th>Código</th><th>Nombre</th></tr></thead>
-          <tbody id="tbl-proveedores"><tr class="empty-row"><td colspan="2">Cargando…</td></tr></tbody>
+          <thead><tr><th>Código</th><th>Nombre</th><th>Acciones</th></tr></thead>
+          <tbody id="tbl-proveedores"><tr class="empty-row"><td colspan="3">Cargando…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -917,7 +917,7 @@
 <div class="modal-overlay" id="modal-proveedor">
   <div class="modal-box">
     <div class="header-divider"></div>
-    <div class="modal-head"><h3>Nuevo proveedor</h3><button class="modal-close" id="proveedor-cerrar">&times;</button></div>
+    <div class="modal-head"><h3 id="proveedor-titulo">Nuevo proveedor</h3><button class="modal-close" id="proveedor-cerrar">&times;</button></div>
     <div class="modal-body">
       <div class="field"><label for="proveedor-nombre">Nombre</label><input type="text" id="proveedor-nombre"></div>
       <div class="field"><label for="proveedor-codigo">Código (3 letras, único)</label><input type="text" id="proveedor-codigo" maxlength="3" style="text-transform:uppercase;"></div>
@@ -1091,9 +1091,11 @@ $('#login-form').addEventListener('submit', async (e) => {
     errEl.textContent = 'No se pudo entrar: revisa correo y contraseña.';
     errEl.style.display = 'block';
     btn.disabled = false;
-    btn.textContent = 'Entrar';
+    btn.textContent = 'Ingresar';
     return;
   }
+  btn.disabled = false;
+  btn.textContent = 'Ingresar';
   loginScreen.style.display = 'none';
   await enterApp();
 });
@@ -1102,6 +1104,11 @@ $('#logout-btn').addEventListener('click', async () => {
   await sb.auth.signOut();
   app.classList.remove('active');
   $('#mascota-wrap').classList.remove('active');
+  $('#login-password').value = '';
+  $('#login-error').style.display = 'none';
+  const loginBtn = $('#login-btn');
+  loginBtn.disabled = false;
+  loginBtn.textContent = 'Ingresar';
   loginScreen.style.display = 'block';
 });
 
@@ -2077,11 +2084,14 @@ async function loadMateriasPrimas() {
         <td><span class="tag-chip">${m.codigo}</span></td>
         <td>${m.nombre}</td>
         <td>${capitalizarKg(m.unidad_medida)}</td>
-        <td><button class="btn-secondary btn-turquesa btn-editar-mp" data-id="${m.id}">Editar</button></td>
+        <td><button class="btn-secondary btn-turquesa btn-editar-mp" data-id="${m.id}" data-requiere-rol="Almacen" style="display:none;">Editar</button></td>
       </tr>`).join('')
       : `<tr class="empty-row"><td colspan="4">${data.length ? 'Nada coincide con la búsqueda.' : 'Catálogo vacío.'}</td></tr>`;
     tbody.querySelectorAll('.btn-editar-mp').forEach(btn => {
       btn.addEventListener('click', () => abrirModalMP(btn.dataset.id));
+    });
+    document.querySelectorAll('[data-requiere-rol]').forEach(el => {
+      el.style.display = el.dataset.requiereRol === ROL_OPERATIVO ? '' : 'none';
     });
   }
   render();
@@ -2212,15 +2222,27 @@ async function loadReingresos() {
 }
 
 async function loadProveedores() {
-  const { data, error } = await sb.from('proveedores_trazabilidad').select('codigo, nombre').order('nombre');
+  const { data, error } = await sb.from('proveedores_trazabilidad').select('id, codigo, nombre').order('nombre');
   const tbody = $('#tbl-proveedores');
-  if (error) { tbody.innerHTML = `<tr class="empty-row"><td colspan="2">Error al cargar.</td></tr>`; return; }
+  if (error) { tbody.innerHTML = `<tr class="empty-row"><td colspan="3">Error al cargar.</td></tr>`; return; }
+  window._proveedoresData = data || [];
 
   function render() {
     const q = norm($('#f-proveedores').value);
     const filtradas = (data || []).filter(p => norm(p.nombre).includes(q) || norm(p.codigo).includes(q));
-    tbody.innerHTML = filtradas.length ? filtradas.map(p => `<tr><td><span class="tag-chip">${p.codigo}</span></td><td>${p.nombre}</td></tr>`).join('')
-      : `<tr class="empty-row"><td colspan="4">${data.length ? 'Nada coincide con la búsqueda.' : 'Catálogo vacío.'}</td></tr>`;
+    tbody.innerHTML = filtradas.length ? filtradas.map(p => `
+      <tr>
+        <td><span class="tag-chip">${p.codigo}</span></td>
+        <td>${p.nombre}</td>
+        <td><button class="btn-secondary btn-turquesa btn-editar-proveedor" data-id="${p.id}" data-requiere-rol="Almacen" style="display:none;">Editar</button></td>
+      </tr>`).join('')
+      : `<tr class="empty-row"><td colspan="3">${data.length ? 'Nada coincide con la búsqueda.' : 'Catálogo vacío.'}</td></tr>`;
+    tbody.querySelectorAll('.btn-editar-proveedor').forEach(btn => {
+      btn.addEventListener('click', () => abrirModalProveedor(btn.dataset.id));
+    });
+    document.querySelectorAll('[data-requiere-rol]').forEach(el => {
+      el.style.display = el.dataset.requiereRol === ROL_OPERATIVO ? '' : 'none';
+    });
   }
   render();
   bindFilter(['#f-proveedores'], render);
@@ -2332,6 +2354,8 @@ function sinAcentos(s) {
 function crearSelectPersonalizado(container, items, placeholder, onSelect) {
   let selected = '';
   let itemsActuales = items;
+  let filtrados = [];
+  let highlightIndex = -1;
 
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -2349,10 +2373,36 @@ function crearSelectPersonalizado(container, items, placeholder, onSelect) {
 
   function renderList(filter = '') {
     const f = sinAcentos(filter);
-    const filtrados = itemsActuales.filter(i => sinAcentos(i.label).includes(f));
+    filtrados = itemsActuales.filter(i => sinAcentos(i.label).includes(f));
+    highlightIndex = filtrados.length ? 0 : -1;
+    pintarLista();
+  }
+
+  function pintarLista() {
     list.innerHTML = filtrados.length
-      ? filtrados.map(i => `<div class="cs-option" data-value="${i.value}">${i.label}</div>`).join('')
+      ? filtrados.map((i, idx) => `<div class="cs-option${idx === highlightIndex ? ' highlight' : ''}" data-value="${i.value}">${i.label}</div>`).join('')
       : `<div class="cs-empty">Sin resultados</div>`;
+    if (highlightIndex >= 0) {
+      list.children[highlightIndex]?.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function moverResaltado(delta) {
+    if (!filtrados.length) return;
+    highlightIndex = (highlightIndex + delta + filtrados.length) % filtrados.length;
+    pintarLista();
+  }
+
+  function elegir(idx) {
+    const item = filtrados[idx];
+    if (!item) return;
+    selected = item.value;
+    const lbl = btn.querySelector('.cs-label');
+    lbl.textContent = item.label;
+    lbl.classList.remove('placeholder');
+    close();
+    btn.focus();
+    if (onSelect) onSelect(selected);
   }
 
   function open() {
@@ -2383,16 +2433,30 @@ function crearSelectPersonalizado(container, items, placeholder, onSelect) {
     e.stopPropagation();
     panel.classList.contains('open') ? close() : open();
   });
+  btn.addEventListener('keydown', (e) => {
+    if (panel.classList.contains('open')) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      open();
+    }
+  });
   search.addEventListener('input', () => renderList(search.value));
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); moverResaltado(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moverResaltado(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); elegir(highlightIndex); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
+  });
+  list.addEventListener('mousemove', (e) => {
+    const opt = e.target.closest('.cs-option');
+    if (!opt) return;
+    const idx = [...list.children].indexOf(opt);
+    if (idx !== highlightIndex) { highlightIndex = idx; pintarLista(); }
+  });
   list.addEventListener('click', (e) => {
     const opt = e.target.closest('.cs-option');
     if (!opt) return;
-    selected = opt.dataset.value;
-    const lbl = btn.querySelector('.cs-label');
-    lbl.textContent = opt.textContent;
-    lbl.classList.remove('placeholder');
-    close();
-    if (onSelect) onSelect(selected);
+    elegir([...list.children].indexOf(opt));
   });
   document.addEventListener('click', (e) => {
     if (!panel.contains(e.target) && !btn.contains(e.target)) close();
@@ -3034,13 +3098,25 @@ $('#cono-guardar').addEventListener('click', async () => {
   await loadConos();
 });
 
-// ---------- Modal: Nuevo proveedor ----------
-$('#btn-nuevo-proveedor').addEventListener('click', () => {
+// ---------- Modal: Proveedor (nuevo / editar) ----------
+let _proveedorEditId = null;
+function abrirModalProveedor(id) {
+  _proveedorEditId = id || null;
   $('#proveedor-error').style.display = 'none';
-  $('#proveedor-nombre').value = '';
-  $('#proveedor-codigo').value = '';
+
+  if (_proveedorEditId) {
+    const prov = (window._proveedoresData || []).find(x => x.id === _proveedorEditId);
+    $('#proveedor-titulo').textContent = 'Editar proveedor';
+    $('#proveedor-nombre').value = prov?.nombre ?? '';
+    $('#proveedor-codigo').value = prov?.codigo ?? '';
+  } else {
+    $('#proveedor-titulo').textContent = 'Nuevo proveedor';
+    $('#proveedor-nombre').value = '';
+    $('#proveedor-codigo').value = '';
+  }
   $('#modal-proveedor').classList.add('open');
-});
+}
+$('#btn-nuevo-proveedor').addEventListener('click', () => abrirModalProveedor(null));
 $('#proveedor-cerrar').addEventListener('click', () => $('#modal-proveedor').classList.remove('open'));
 $('#proveedor-cancelar').addEventListener('click', () => $('#modal-proveedor').classList.remove('open'));
 $('#proveedor-guardar').addEventListener('click', async () => {
@@ -3055,7 +3131,9 @@ $('#proveedor-guardar').addEventListener('click', async () => {
   }
   const btn = $('#proveedor-guardar');
   btn.disabled = true; btn.textContent = 'Guardando…';
-  const { error } = await sb.from('proveedores_trazabilidad').insert({ nombre, codigo });
+  const { error } = _proveedorEditId
+    ? await sb.from('proveedores_trazabilidad').update({ nombre, codigo }).eq('id', _proveedorEditId)
+    : await sb.from('proveedores_trazabilidad').insert({ nombre, codigo });
   btn.disabled = false; btn.textContent = 'Guardar';
   if (error) {
     errEl.textContent = 'No se pudo guardar: ' + (error.message.includes('duplicate') ? 'ese código o nombre ya existe.' : error.message);
@@ -3125,7 +3203,8 @@ const FAQ_DATA = [
   ]},
   { categoria: 'Plan de producción y abastecimiento', preguntas: [
     { q: '¿Cómo se genera el abastecimiento? ¿Hay que darle a algún botón?', a: 'La primera vez sí — crear el plan ya no genera nada solo. En Abastecimiento aparece como "Sin generar" hasta que Almacén presiona "Generar ahora" (o el botón general "+ Generar abastecimiento"), y ahí corre el FIFO y se crean las asignaciones. Después de esa primera vez, todo lo que sea reajuste (un faltante en confirmación, un cambio de batches) sí vuelve a correr solo — no hay que volver a generar nada a mano.' },
-    { q: '¿Se puede modificar la cantidad que se le asigna a un lote antes de que se confirme?', a: 'Sí, desde Abastecimiento, con el botón "Editar" en cada línea de lote (solo Almacén, y solo mientras esté Pendiente). Ahí se puede subir la cantidad — típicamente para mandar un colchón extra por si hay pérdida de peso en producción — o bajarla. Si sube, se descuenta más del lote; si baja, se regresa la diferencia. También desde ahí se puede elegir manualmente qué cono usar, en vez de dejar que el sistema lo asigne al azar.' },
+    { q: '¿Se puede modificar la cantidad que se le asigna a un lote antes de que se confirme?', a: 'Sí, desde Abastecimiento, con el botón "Editar" en cada línea de lote (solo Almacén, y solo mientras esté sin confirmar). Ahí se puede subir la cantidad — típicamente para mandar un colchón extra por si hay pérdida de peso en producción — o bajarla, y también elegir manualmente el cono. Editar ya no cambia el lote: si Almacén necesita otro lote, usa Eliminar + Añadir lote (ver siguiente pregunta). El sistema no deja subir la cantidad más allá de lo que ese lote tiene disponible de verdad, considerando lo que ya reservan otros planes con abastecimiento pendiente de ese mismo lote — el modal muestra ese máximo antes de que escribas.' },
+    { q: '¿Cómo quito un lote que el sistema propuso si Almacén decide que no se va a usar, o cómo agrego uno que el FIFO automático no eligió?', a: 'Con los botones "Eliminar" y "+ Añadir lote" en Abastecimiento (solo Almacén). "Eliminar" cancela la fila propuesta para ese lote — el insumo vuelve a aparecer como faltante, y si esa fila ya tenía cono asignado, se libera solo. "+ Añadir lote" está arriba de cada materia prima y deja elegir a mano cualquier lote con disponible, aunque el insumo ya esté cubierto o el abastecimiento ya se haya confirmado — por ejemplo si producción pide más por teléfono después de que Almacén ya mandó todo. El lote que agregues así queda sin confirmar hasta que Almacén lo confirme, igual que cualquier otro.' },
     { q: '¿Qué es el colchón, y cómo afecta la confirmación del supervisor?', a: 'Es la cantidad extra que Almacén decide mandar por encima de lo que la receta pide en teoría — para cubrir mermas por descongelación u otras pérdidas normales de producción. El supervisor sigue viendo la cantidad teórica de la receta en cada batch, nunca el colchón inflado. Si al final no hizo falta usarlo, el colchón se regresa solo como reingreso en cuanto se confirma con la cantidad real.' },
     { q: 'En Asignaciones veo "Cantidad teórica", "Cantidad abastecida" y a veces "Colchón adicional" — ¿qué es cada una?', a: '"Cantidad teórica" es lo que la receta pide, sin ningún extra. "Cantidad abastecida" es lo que Almacén realmente mandó de ese lote (puede ser igual a la teórica, o más si hay colchón). "Colchón adicional" solo aparece cuando hay diferencia entre las dos, y muestra exactamente cuánto de más se mandó.' },
     { q: '¿Qué significa que un plan quede "Incompleto"?', a: 'Que no había suficiente inventario disponible de alguna materia prima para cubrir todos los batches planeados, en el momento de generar el abastecimiento.' },
@@ -3134,11 +3213,13 @@ const FAQ_DATA = [
     { q: '¿Se puede editar o borrar un plan de producción ya creado?', a: 'Editar el número de batches sí, en cualquier momento — si sube, el sistema busca más inventario para cubrir lo nuevo; si baja, cancela lo que ya no hace falta (nunca lo que ya esté confirmado), y si una fila queda a la mitad justo en el límite nuevo, se recorta a lo que sí hace falta en vez de cancelarla completa. Borrar el plan completo también se puede, pero solo si ninguna de sus asignaciones ha sido confirmada todavía.' },
     { q: '¿El FIFO siempre usa primero el lote más viejo?', a: 'Sí, por fecha de recepción, entre los lotes que no estén retenidos por calidad. Si un lote no alcanza para todos los batches del plan, cubre los primeros batches del día, y el lote más nuevo entra para los últimos — nunca al revés.' },
     { q: '¿Qué pasa si un lote no alcanza para completar un batch entero — por ejemplo, solo cubre tres batches y medio?', a: 'El sistema no redondea ni deja ese medio batch sin cubrir: la asignación de ese lote termina justo donde se acaba su cantidad (aunque sea a la mitad de un batch), y automáticamente se genera una segunda asignación con el siguiente lote por FIFO para completar exactamente lo que falta de ese batch en adelante.' },
-    { q: '¿Cuándo baja el inventario — al generar el abastecimiento, o hasta que se confirma?', a: 'Baja de inmediato, en el mismo instante en que se genera la asignación — no espera a la confirmación del supervisor.' },
+    { q: '¿Cuándo baja el inventario — al generar el abastecimiento, o hasta que se confirma?', a: 'Hasta que se confirma. Generar el abastecimiento (o agregar/editar un lote) solo reserva la cantidad como propuesta "sin confirmar" — el inventario real no se toca todavía, y esa reserva se descuenta de lo que ven otros planes que compiten por el mismo lote. El descuento de verdad ocurre en el momento en que Almacén confirma ese insumo (o "Confirmar todo"), que es cuando se genera el movimiento de salida real y la asignación pasa a Pendiente para que el supervisor la vea.' },
+    { q: '¿Hay un botón para confirmar todos los insumos de un plan de una vez, o hay que confirmar uno por uno?', a: 'Los dos existen: "✓ Confirmar este insumo" confirma solo esa materia prima, y "Confirmar todo el abastecimiento" (arriba del plan) confirma de una vez todo lo que siga sin confirmar en ese plan.' },
+    { q: '¿Cómo sé si un insumo ya está confirmado con solo ver la pantalla?', a: 'Por el badge junto al nombre: morado "Sin confirmar" mientras tenga al menos un lote pendiente de confirmar, verde "Confirmado" en cuanto ya no le queda ninguno.' },
     { q: 'Si Almacén reduce los batches de un plan después de generado, ¿qué pasa con el inventario ya reservado?', a: 'Se libera automáticamente como un reingreso, sin que nadie tenga que hacer nada manual.' },
     { q: '¿Se puede reducir un plan por debajo de lo que ya se confirmó?', a: 'No, el sistema lo rechaza. Si de diez batches ya se confirmaron cinco, el número más bajo al que se puede editar el plan es cinco.' },
     { q: 'Lleno el plan de mañana hoy en la noche, ¿funciona igual?', a: 'Sí. Un plan puede tener cualquier fecha, incluida una futura. El sistema calcula el abastecimiento contra el inventario que existe en el momento de generarlo, sin importar para qué día sea la producción.' },
-    { q: '¿Se puede descargar el abastecimiento de un día en PDF?', a: 'Sí, con el botón "📄 PDF" en el encabezado de cada plan dentro de Abastecimiento — descarga fecha, receta, batches, y la tabla completa de insumos con lo necesario, lo cubierto y el estatus de cada uno.' },
+    { q: '¿Se puede descargar el abastecimiento de un día en PDF?', a: 'Sí, con el botón "📄 PDF" en el encabezado de cada plan dentro de Abastecimiento. Trae dos tablas: un resumen por materia prima (necesario, cubierto, estatus) y un detalle por lote (lote interno, lote de proveedor, proveedor, cono, cantidad y estatus de cada línea, con el color real de la etiqueta dibujado junto al nombre del color). El documento lleva el logo y los colores de la empresa en el encabezado.' },
   ]},
   { categoria: 'Calidad', preguntas: [
     { q: '¿Qué pasa si Calidad retiene un lote?', a: 'Almacén lo marca como retenido desde Inventario por lote. Mientras esté así, ese lote queda completamente fuera del FIFO — el sistema ni siquiera lo considera al generar o reabastecer un plan, sin importar que le quede disponible. En cuanto Calidad lo libera, Almacén lo desmarca y vuelve a estar disponible para asignarse normalmente.' },
@@ -3155,9 +3236,16 @@ const FAQ_DATA = [
     { q: '¿Qué diferencia hay entre una merma y un reingreso?', a: 'Merma es material que se pierde dentro del almacén (caducidad, daño, contaminación) — resta del inventario para siempre. Reingreso es material que salió hacia producción y regresó sin usarse — suma de vuelta al inventario.' },
     { q: '¿Se puede registrar una merma mayor a lo que hay disponible?', a: 'No, la base la rechaza — nunca se puede dejar un lote en números negativos.' },
   ]},
+  { categoria: 'Uso del sitio', preguntas: [
+    { q: '¿Los menús desplegables con buscador se pueden usar sin mouse?', a: 'Sí — con las flechas arriba/abajo del teclado te mueves entre las opciones visibles, y Enter selecciona la que está marcada. También funciona directo desde el botón del menú: si le das Enter, flecha arriba o flecha abajo estando enfocado, se abre solo.' },
+  ]},
   { categoria: 'Roles y permisos', preguntas: [
-    { q: '¿Quién puede hacer qué?', a: '<b>Almacén</b>: recepciones, mermas, reingresos, plan de producción (crear, editar, eliminar), conos, proveedores.<br><b>Supervisor</b>: solo confirmar asignaciones.<br><b>Los 11</b>: pueden agregar y editar materias primas y recetas, y ver todas las vistas de solo lectura.' },
+    { q: '¿Quién puede hacer qué?', a: '<b>Almacén</b>: recepciones, mermas, reingresos, plan de producción (crear, editar, eliminar), conos, proveedores (crear y editar), materias primas (crear y editar), y todo lo de Abastecimiento (Editar, Eliminar, Añadir lote, Confirmar).<br><b>Supervisor</b>: solo confirmar asignaciones.<br><b>Todos los roles</b>: pueden agregar y editar recetas, y ver todas las vistas de solo lectura.' },
     { q: '¿Los cambios a una receta afectan planes ya hechos?', a: 'No. Si se edita la cantidad de un insumo en una receta, solo afecta a los planes que se creen después del cambio. Las asignaciones ya generadas se quedan con la cantidad que tenían al momento de crearse.' },
+  ]},
+  { categoria: 'Catálogos (materias primas y proveedores)', preguntas: [
+    { q: '¿Se puede editar un proveedor o una materia prima ya creados — por ejemplo, si un proveedor cambia de nombre?', a: 'Sí, con el botón "Editar" en Materias Primas y en Proveedores (solo Almacén). Se puede cambiar nombre y código libremente. La unidad de medida de una materia prima es la única excepción: no se puede cambiar una vez creada, para no dejar inconsistente el historial ya registrado con esa unidad.' },
+    { q: 'Si cambio el código de una materia prima o un proveedor, ¿los lotes que ya existen cambian su lote interno?', a: 'No. El lote interno se arma una sola vez, en el momento en que se crea el lote, y ya no se vuelve a tocar. Cambiar el código solo afecta a los lotes que se registren después del cambio.' },
   ]},
 ];
 
