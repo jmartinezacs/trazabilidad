@@ -1,0 +1,12 @@
+# Vercel publica solo los archivos del sitio (index.html, sw.js, manifest.webmanifest,
+# apple-touch-icon.png y version.json). Fuentes, migraciones y herramientas quedan fuera.
+public/
+supabase/
+tools/
+fuentes/
+.claude/
+README.md
+CLAUDE.md
+docs/
+tests/
+legacy/
