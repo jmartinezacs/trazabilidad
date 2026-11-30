@@ -90,9 +90,11 @@ export const AREAS_USUARIO = ['Almacén de materia prima', 'Producción', 'Calid
 export const esAdmin = () => state.profile?.rol === 'Administrador';
 export const esAlmacen = () => state.profile?.rol === 'Almacén';
 export const esSupervisor = () => state.profile?.rol === 'Supervisor';
+// Registrar, editar o eliminar recepciones: Almacén y Administrador
+export const puedeRecibir = () => esAlmacen() || esAdmin();
 // Qué puede hacer cada rol, en palabras (Perfil y Usuarios)
 export const PERMISOS = {
-  Administrador: 'Consulta todo y administra usuarios y bitácora',
+  Administrador: 'Consulta todo, registra recepciones y administra usuarios y bitácora',
   'Almacén': 'Recepciones, plan de producción, abastecimiento, mermas, reingresos, conos y catálogos',
   Supervisor: 'Confirma las asignaciones en producción y consulta todo',
   Consulta: 'Consulta inventario, planes y asignaciones',

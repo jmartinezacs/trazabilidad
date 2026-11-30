@@ -106,7 +106,7 @@ function formulario(u = null) {
   let foto = null, fotoUrl = u ? fotoUsuario(u) : null, fotoNueva = u && !u.foto_url && fotoUrl ? fotoUrl : null;
   const rolActual = u?.rol || 'Consulta';
   return openModal({
-    title: u ? 'Editar usuario' : 'Nuevo usuario', subtitle: u ? u.correo : 'Da acceso con el correo corporativo de la persona', submitText: u ? 'Guardar cambios' : 'Dar acceso', size: 'lg',
+    title: u ? 'Editar usuario' : 'Nuevo usuario', subtitle: u ? u.correo : 'Con su correo corporativo', submitText: u ? 'Guardar cambios' : 'Dar acceso', size: 'lg',
     body: `<div class="u-form">
       <div class="photo-pick">${avatarHTML(u?.nombre || '?', fotoUrl, 'xl')}<div class="foto-acc">
         <label class="btn secondary" for="uf-foto">${emoji('camara', 'sm')} Subir fotografía</label>
@@ -194,10 +194,10 @@ async function onClick(e) {
 export default {
   async render(el) {
     root = el;
-    el.innerHTML = `${encabezado({ eyebrow: 'Administración', titulo: 'Usuarios', texto: 'Quién tiene acceso, con qué rol, puesto y área.', acciones: `<button class="btn primary" data-u="nuevo">${icon('user-plus')} Nuevo usuario</button>` })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Administración', titulo: 'Usuarios', texto: 'Accesos y roles.', acciones: `<button class="btn primary" data-u="nuevo">${icon('user-plus')} Nuevo usuario</button>` })}
       <div class="u-res" id="u-res"></div>
       <div class="card"><div class="toolbar">
-        <div class="search">${icon('search')}<input id="u-q" type="search" placeholder="Buscar por nombre, correo, puesto o área" aria-label="Buscar usuario" autocomplete="off"></div>
+        <div class="search">${icon('search')}<input id="u-q" type="search" placeholder="Buscar persona" aria-label="Buscar usuario" autocomplete="off"></div>
         <label class="sr-only" for="u-rol">Rol</label><select id="u-rol"><option value="">Todos los roles</option>${ROLES.map((r) => `<option>${r}</option>`).join('')}</select>
         <label class="sr-only" for="u-est">Estado</label><select id="u-est"><option value="">Activos e inactivos</option><option value="true">Activos</option><option value="false">Inactivos</option><option value="baja">Dados de baja (historial)</option></select>
       </div><div id="u-body"></div></div>`;

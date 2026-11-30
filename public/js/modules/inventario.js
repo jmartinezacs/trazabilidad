@@ -77,10 +77,10 @@ async function cargar(force = false) {
 export default {
   async render(el) {
     root = el; datos = null;
-    el.innerHTML = `${encabezado({ eyebrow: 'Inventario', titulo: 'Inventario por lote', texto: 'Cuánto queda de cada lote específico. Los lotes agotados pasan a Históricos y conservan todo su historial.' })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Inventario', titulo: 'Inventario por lote', texto: 'Disponible por lote.' })}
       <div class="u-res" id="inv-res"></div>
       <div id="inv-tabs"></div>
-      <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="inv-q" type="search" placeholder="Buscar materia prima, lote o proveedor" autocomplete="off" value="${esc(filtrosSesion.get('inv.q') || '')}"></div></div>
+      <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="inv-q" type="search" placeholder="Buscar lote o materia prima" autocomplete="off" value="${esc(filtrosSesion.get('inv.q') || '')}"></div></div>
         <div id="inv-body"><div class="skeleton" style="height:320px"></div></div></div>`;
     refreshIcons();
     el.querySelector('#inv-q').addEventListener('input', debounce((e) => { filtrosSesion.set('inv.q', e.target.value); pintar(); }, 200));

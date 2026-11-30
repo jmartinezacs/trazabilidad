@@ -55,7 +55,7 @@ async function cargar() {
 function formulario(c = null) {
   return openModal({
     title: c ? 'Renombrar cono' : 'Nuevo cono', size: 'sm', submitText: 'Guardar',
-    body: `<div class="field"><label for="cn-num">Número o etiqueta <span class="req">*</span></label><input id="cn-num" name="numero" required maxlength="20" value="${esc(c?.numero || '')}" placeholder="Ej. 1, o ZM1 si cambió la nomenclatura"></div>`,
+    body: `<div class="field"><label for="cn-num">Número o etiqueta <span class="req">*</span></label><input id="cn-num" name="numero" required maxlength="20" value="${esc(c?.numero || '')}" placeholder="Ej. 1 o ZM1"></div>`,
     onSubmit: async ({ form }) => {
       if (!checkForm(form)) return false;
       const numero = form.numero.value.trim();
@@ -70,7 +70,7 @@ function formulario(c = null) {
 export default {
   async render(el) {
     root = el;
-    el.innerHTML = `${encabezado({ eyebrow: 'Almacén', titulo: 'Conos', texto: 'Estado de la rotación: cuáles están libres y a qué asignación está pegado cada uno en uso.', acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} Nuevo cono</button>` : '' })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Almacén', titulo: 'Conos', texto: 'Libres y en uso.', acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} Nuevo cono</button>` : '' })}
       <div class="u-res" id="cn-res"></div>
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="cn-q" type="search" placeholder="Buscar número de cono" autocomplete="off"></div></div><div id="cn-chips"></div>
         <div id="cn-body"><div class="skeleton" style="height:300px"></div></div></div>`;

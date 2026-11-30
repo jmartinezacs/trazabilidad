@@ -58,7 +58,7 @@ async function cargar() {
 export async function nuevoPlan() {
   const c = await getCatalogos();
   return openModal({
-    title: 'Nuevo plan de producción', subtitle: 'Después genera su abastecimiento en Abastecimiento', size: 'sm', submitText: 'Guardar plan',
+    title: 'Nuevo plan de producción', subtitle: 'Receta, fecha y batches', size: 'sm', submitText: 'Guardar plan',
     body: `<div class="field"><label for="np-fecha">Fecha <span class="req">*</span></label><input id="np-fecha" name="fecha" type="date" required value="${todayISO()}"></div>
       <div class="field"><label for="np-receta">Receta <span class="req">*</span></label><select id="np-receta" name="receta" data-buscar required><option value="">Selecciona una receta…</option>${c.recetas.map((r) => `<option value="${r.id}">${esc(r.nombre_producto)}</option>`).join('')}</select></div>
       <div class="field"><label for="np-b">Batches planeados <span class="req">*</span></label><input id="np-b" name="batches" type="number" min="1" step="1" inputmode="numeric" required></div>`,
@@ -77,7 +77,7 @@ function editar(p) {
   return openModal({
     title: 'Editar plan de producción', subtitle: `${r?.nombre_producto || '—'} · ${fmtDate(p.fecha)} · actualmente ${p.batches_planeados} batches`, size: 'sm', submitText: 'Guardar cambio',
     body: `<div class="field"><label for="ep-b">Batches planeados <span class="req">*</span></label><input id="ep-b" name="batches" type="number" min="1" step="1" inputmode="numeric" required value="${p.batches_planeados}"></div>
-      <p class="hint">${icon('info')} Si subes, el sistema busca más inventario por FIFO. Si bajas, cancela o recorta lo que ya no hace falta (nunca lo confirmado) y lo regresa al inventario.</p>`,
+      <p class="hint">${icon('info')} Subir reabastece; bajar libera lo no confirmado.</p>`,
     onSubmit: async ({ form }) => {
       if (!checkForm(form)) return false;
       const { error } = await sb.rpc('editar_plan_traz', { p_plan_id: p.id, p_batches: Number(form.batches.value) });
@@ -92,7 +92,7 @@ export default {
   async render(el, params = {}) {
     root = el;
     const rango = filtrosSesion.get('pl.fechas') || rangoPorDefecto(30, 2);
-    el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Plan de producción', texto: 'Qué receta, cuántos batches y para cuándo: el disparador de todo el abastecimiento.', acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} Nuevo plan</button>` : '' })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Plan de producción', texto: 'Receta, batches y fecha.', acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} Nuevo plan</button>` : '' })}
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="pl-q" type="search" placeholder="Buscar receta" autocomplete="off"></div>${filtroFechas('pl', rango)}</div>
         <div id="pl-chips"></div><div id="pl-body"><div class="skeleton" style="height:320px"></div></div></div>`;
     refreshIcons();

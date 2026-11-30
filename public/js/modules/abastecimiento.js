@@ -124,10 +124,10 @@ async function elegirPlan() {
   if (error) throw error;
   let elegido = null;
   await openModal({
-    title: 'Generar abastecimiento', subtitle: 'El sistema corre el FIFO y propone los lotes de cada insumo', size: 'sm', submitText: 'Generar',
+    title: 'Generar abastecimiento', subtitle: 'El FIFO propone los lotes', size: 'sm', submitText: 'Generar',
     body: `<div class="field"><label for="ga-plan">Plan de producción <span class="req">*</span></label><select id="ga-plan" name="plan" data-buscar required><option value="">${data.length ? 'Selecciona un plan…' : 'No hay planes pendientes de generar'}</option>
         ${data.map((p) => `<option value="${p.id}">${fmtDate(p.fecha)} · ${esc(cat.receta(p.receta_id)?.nombre_producto || '—')} · ${p.batches_planeados} batches</option>`).join('')}</select></div>
-      <p class="hint">${icon('info')} Solo hace falta la primera vez para cada plan. Si después al confirmar faltó material en algún batch, el sistema reabastece y reajusta solo.</p>`,
+      <p class="hint">${icon('info')} Solo la primera vez; si algo falta, se reabastece solo.</p>`,
     onSubmit: ({ form }) => { if (!checkForm(form)) return false; elegido = form.plan.value; return true; },
   });
   if (elegido) await generar(elegido);
@@ -151,7 +151,7 @@ async function editarAsignacion(id) {
     title: 'Editar asignación', subtitle: `${mp?.nombre || '—'} · lote ${l?.lote_interno || '—'} · batches ${a.batch_inicio === a.batch_fin ? a.batch_inicio : `${a.batch_inicio} a ${a.batch_fin}`}`, size: 'sm', submitText: 'Guardar',
     body: `<div class="tz-info">Cantidad actual: <b>${fmtCant(a.cantidad_asignada, u)}</b><br>Máximo posible: <b>${fmtCant(tope, u)}</b> <small>(considerando otros abastecimientos pendientes de este mismo lote)</small></div>
       <div class="field"><label for="ea-c">Cantidad a abastecer (${esc(unidad(u))}) <span class="req">*</span></label><input id="ea-c" name="cant" type="number" min="0.01" step="0.01" max="${tope}" inputmode="decimal" required value="${a.cantidad_asignada}"></div>
-      <p class="hint">Si subes por encima de lo teórico, es el colchón que se manda a producción; el supervisor lo verá marcado al confirmar.</p>
+      <p class="hint">Lo que pase de lo teórico se marca al supervisor.</p>
       <div class="field"><label for="ea-cono">Cono</label><select id="ea-cono" name="cono" data-buscar>${await opcionesConos(a.cono_id ? cat.cono(a.cono_id)?.numero : null)}</select></div>`,
     onSubmit: async ({ form }) => {
       if (!checkForm(form)) return false;
@@ -173,7 +173,7 @@ async function agregarLote(planId, mpId) {
     title: 'Añadir lote', subtitle: mp?.nombre || '', size: 'sm', submitText: 'Añadir',
     body: `<div class="field"><label for="al-l">Lote <span class="req">*</span></label><select id="al-l" name="lote" data-buscar required><option value="">${opciones.length ? 'Elegir lote…' : 'Sin lotes con disponible'}</option>
         ${opciones.map((r) => `<option value="${r.lote_id}">${esc(r.l.lote_interno || r.lote_id.slice(0, 8))} · ${fmtCant(r.disponible_real, u)} disp.${r.l.fecha_caducidad ? ` · cad. ${fmtDate(r.l.fecha_caducidad)}` : ''}</option>`).join('')}</select></div>
-      <p class="hint">Solo aparecen lotes de esta materia prima, sin retener y con disponible.</p>
+      <p class="hint">Lotes libres y con disponible.</p>
       <div class="field"><label for="al-c">Cantidad a abastecer (${esc(unidad(u))}) <span class="req">*</span></label><input id="al-c" name="cant" type="number" min="0.01" step="0.01" inputmode="decimal" required></div>
       <div class="field"><label for="al-cono">Cono</label><select id="al-cono" name="cono" data-buscar>${await opcionesConos(null)}</select></div>`,
     onSubmit: async ({ form }) => {
@@ -245,7 +245,7 @@ export default {
     root = el; abiertos = new Set();
     if (params.plan) abiertos.add(params.plan);
     const rango = filtrosSesion.get('ab.fechas') || rangoPorDefecto(30, 2);
-    el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Abastecimiento', texto: 'Por cada plan, cuánto se necesita de cada insumo contra cuánto quedó cubierto por el FIFO.', acciones: esAlmacen() ? `<button class="btn primary" data-elegir>${icon('sparkles')} Generar abastecimiento</button>` : '' })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Abastecimiento', texto: 'Lo necesario contra lo cubierto.', acciones: esAlmacen() ? `<button class="btn primary" data-elegir>${icon('sparkles')} Generar abastecimiento</button>` : '' })}
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="ab-q" type="search" placeholder="Buscar receta" autocomplete="off"></div>${filtroFechas('ab', rango)}</div><div id="ab-chips"></div></div>
       <div id="ab-body"><div class="skeleton" style="height:320px"></div></div>`;
     refreshIcons();

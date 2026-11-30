@@ -27,7 +27,7 @@ const TEMAS = [
     ['¿Qué es «Históricos» y en qué se diferencia de «Inventario por lote»?', 'Inventario por lote solo muestra lotes que todavía tienen disponible. En cuanto un lote llega exactamente a cero, se va a Históricos: mismo detalle completo (lote interno, proveedor, fecha, cantidad recibida), solo que ya no ocupa espacio entre los lotes activos.'],
   ] },
   { id: 'recepciones', titulo: 'Recepciones', preguntas: [
-    ['¿Quién puede registrar una recepción?', 'Solo los usuarios con rol **Almacén**.'],
+    ['¿Quién puede registrar una recepción?', 'Los usuarios con rol **Almacén** o **Administrador**.'],
     ['¿Una recepción puede traer varios lotes de golpe?', 'Sí, es el caso normal cuando un proveedor entrega varias tarimas distintas en una sola entrega. Cada lote dentro de esa recepción es una fila independiente, con su propio lote interno y su propio consecutivo del día.'],
     ['¿Se puede editar una recepción ya registrada?', 'Sí, con un candado importante: solo si ninguno de sus lotes ha tenido movimiento todavía (ni una salida, ni una merma, ni una asignación). En cuanto un lote empieza a usarse, la recepción que lo originó queda fija. Si cambias el proveedor, el lote interno de cada lote se regenera con el nuevo código.'],
     ['¿Qué es la etiqueta de color de un lote?', 'Es la etiqueta física que se le pega a cada lote al recibirlo (rojo, azul, verde, amarillo, naranja, morado, negro o café), para identificarlo a simple vista en el almacén. Se elige al registrar la recepción y viaja con el lote a donde se use: aparece también en Abastecimiento y Asignaciones.'],
@@ -70,7 +70,7 @@ const TEMAS = [
     ['¿Se puede registrar una merma mayor a lo disponible?', 'No, la base la rechaza: ningún lote queda en números negativos.'],
   ] },
   { id: 'administracion', titulo: 'Roles, permisos y catálogos', preguntas: [
-    ['¿Quién puede hacer qué?', '- **Almacén**: recepciones, mermas, reingresos, plan de producción, conos, proveedores, materias primas y todo Abastecimiento (generar, editar, eliminar, añadir lote, confirmar).\n- **Supervisor**: confirmar asignaciones.\n- **Administrador**: usuarios y bitácora.\n- **Todos**: crear y editar recetas y consultar todas las vistas.'],
+    ['¿Quién puede hacer qué?', '- **Almacén**: recepciones, mermas, reingresos, plan de producción, conos, proveedores, materias primas y todo Abastecimiento (generar, editar, eliminar, añadir lote, confirmar).\n- **Supervisor**: confirmar asignaciones.\n- **Administrador**: recepciones, usuarios y bitácora.\n- **Todos**: crear y editar recetas y consultar todas las vistas.'],
     ['¿Los cambios a una receta afectan planes ya hechos?', 'No. Solo a los planes que se generen después. Las asignaciones ya generadas conservan su cantidad.'],
     ['¿Se puede editar un proveedor o una materia prima ya creados?', 'Sí, en **Catálogos** (solo Almacén): nombre y código. La unidad de medida de una materia prima no cambia una vez creada, para no dejar inconsistente el historial.'],
     ['Si cambio el código de una materia prima o un proveedor, ¿cambian los lotes que ya existen?', 'No. El lote interno se arma una sola vez, al crear el lote. El código nuevo solo afecta a los lotes que se registren después.'],
@@ -84,7 +84,7 @@ const TEMAS = [
 // Guía de módulos: procedimientos paso a paso
 const GUIA = [
   { t: 'Panel', sub: 'Vista general', ilus: 'n_panel', intro: 'Indicadores del día, alertas de inventario e inventario global.', pasos: ['Toca un indicador para ir a su detalle.', 'Revisa las alertas: planes incompletos y materias sin inventario.', 'Busca una materia prima en el inventario global.'] },
-  { t: 'Recepciones', sub: 'Entradas al almacén', ilus: 'recepcion', intro: 'Cada entrega del proveedor con sus lotes.', pasos: ['Toca **Nueva recepción** (Almacén).', 'Elige fecha y proveedor y agrega un renglón por lote: materia prima, lote del proveedor, cantidad, etiqueta y caducidad.', 'Guarda: cada lote recibe su lote interno.'] },
+  { t: 'Recepciones', sub: 'Entradas al almacén', ilus: 'recepcion', intro: 'Cada entrega del proveedor con sus lotes.', pasos: ['Toca **Nueva recepción** o el botón flotante **+** (Almacén o Administrador).', 'Elige fecha y proveedor y agrega un renglón por lote: materia prima, lote del proveedor, cantidad, etiqueta y caducidad.', 'Guarda: cada lote recibe su lote interno.'] },
   { t: 'Plan de producción', sub: 'Qué se produce', ilus: 'receta', intro: 'Receta, batches y fecha de cada producción.', pasos: ['Toca **Nuevo plan** (Almacén).', 'Edita los batches si cambia lo planeado.', 'Abre su abastecimiento con el ícono de la caja.'] },
   { t: 'Abastecimiento', sub: 'FIFO por batch', ilus: 'abastecimiento', intro: 'Lo que necesita cada plan contra lo que cubrió el FIFO.', pasos: ['Toca **Generar ahora** en un plan sin generar.', 'Revisa las propuestas: edita, elimina o añade lotes y elige conos.', 'Confirma cada insumo o **Confirmar todo**; descarga el **PDF** si lo necesitas.'] },
   { t: 'Asignaciones', sub: 'Confirmación en planta', ilus: 'supervision', intro: 'Qué lote cubre qué batches, con su cono.', pasos: ['El supervisor toca **Confirmar** en cada lote.', 'Desmarca el batch que no alcanzó y escribe lo usado o lo que faltó.', 'Indica si el cono físico coincide.'] },
@@ -208,8 +208,8 @@ export default {
         <div class="faq-hero-txt">
           <div class="faq-hero-cab"><span class="eyebrow">Centro de ayuda</span>
           <h1>Preguntas frecuentes y guía de uso</h1>
-          <p>Respuestas rápidas, procedimientos paso a paso y la guía completa para consultar o descargar.</p></div>
-          <div class="faq-search">${icon('search')}<input type="search" id="faq-q" placeholder="Escribe tu duda, por ejemplo: «rechazo», «meta» o «instalar»" aria-label="Buscar en preguntas frecuentes" autocomplete="off"></div>
+          <p>Respuestas rápidas y guía paso a paso.</p></div>
+          <div class="faq-search">${icon('search')}<input type="search" id="faq-q" placeholder="Escribe tu duda" aria-label="Buscar en preguntas frecuentes" autocomplete="off"></div>
           <div class="faq-meta"><span>${icon('message-circle-question')} ${totalPreguntas} respuestas</span><span>${icon('layers')} ${TEMAS.length + 2} temas</span><span>${icon('info')} Versión ${esc(APP_VERSION)}</span></div>
         </div>
         <div class="faq-guia">

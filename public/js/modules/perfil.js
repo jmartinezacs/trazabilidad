@@ -24,7 +24,7 @@ export default {
     const user = state.session?.user;
     const tema = prefs.get(K_THEME) || 'system';
     el.innerHTML = `
-      <section class="page-intro"><div class="pi-txt"><div><span class="eyebrow">Cuenta</span><h1>Mi perfil</h1><p>Tus datos, permisos, notificaciones y preferencias.</p></div></div></section>
+      <section class="page-intro"><div class="pi-txt"><div><span class="eyebrow">Cuenta</span><h1>Mi perfil</h1><p>Tus datos y preferencias.</p></div></div></section>
       <div class="pf">
         <section class="pf-id">
           <div class="pf-foto">${avatarHTML(p.nombre, p.foto_url, 'xl')}<span class="pf-verif" role="img" aria-label="Cuenta identificada de Pet's Table" title="Cuenta identificada de Pet's Table">${VERIFICADO}</span></div>
@@ -48,7 +48,7 @@ export default {
 
       <div class="grid grid-2 mt">
         <div class="card">
-          <div class="card-head"><div class="pend-h">${emoji('llave')}<div><h3>Cambiar contraseña</h3><p>Aplica a todas las aplicaciones de Pet's Table que usan esta cuenta.</p></div></div></div>
+          <div class="card-head"><div class="pend-h">${emoji('llave')}<div><h3>Cambiar contraseña</h3><p>Aplica a todas las apps.</p></div></div></div>
           <form id="pw-form" novalidate>
             <div class="field"><label for="pw1">Nueva contraseña <span class="req">*</span></label>
               <div class="pw-wrap"><input id="pw1" name="p1" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>

@@ -4,7 +4,7 @@
 // =====================================================================
 import {
   sb, state, prefs, esc, icon, refreshIcons, toast, errMsg, openModal, checkForm,
-  destroyCharts, APP_VERSION, TZ, navigate, avatarHTML, restyleCharts, fotoDe, emoji, filtrosSesion, invalidarCatalogos, invalidarLotes, esAdmin, esAlmacen,
+  destroyCharts, APP_VERSION, TZ, navigate, avatarHTML, restyleCharts, fotoDe, emoji, filtrosSesion, invalidarCatalogos, invalidarLotes, esAdmin, esAlmacen, puedeRecibir,
   BASE, EN_PORTAL, K_REMEMBER, K_THEME,
   registrarServiceWorker,
 } from './core.js';
@@ -28,10 +28,10 @@ const ADMIN = () => esAdmin();
 const ROUTES = {
   panel:          { mod: panel,          ilus: 'n_panel', icon: 'layout-dashboard', label: 'Panel', puede: TODOS, mobile: 1 },
   inventario:     { mod: inventario,     ilus: 'n_lotes', icon: 'layers', label: 'Inventario por lote', corto: 'Inventario', puede: TODOS, mobile: 4 },
-  recepciones:    { mod: recepciones,    ilus: 'recepcion', icon: 'truck', label: 'Recepciones', puede: TODOS },
-  plan:           { mod: plan,           ilus: 'receta', icon: 'calendar-days', label: 'Plan de producción', corto: 'Plan', puede: TODOS },
-  abastecimiento: { mod: abastecimiento, ilus: 'abastecimiento', icon: 'package-check', label: 'Abastecimiento', corto: 'Abasto', puede: TODOS, mobile: 2 },
-  asignaciones:   { mod: asignaciones,   ilus: 'supervision', icon: 'clipboard-check', label: 'Asignaciones', puede: TODOS, mobile: 3 },
+  recepciones:    { mod: recepciones,    ilus: 'recepcion', icon: 'truck', label: 'Recepciones', corto: 'Recepción', puede: TODOS, mobile: 2 },
+  plan:           { mod: plan,           ilus: 'receta', icon: 'calendar-days', label: 'Plan de producción', corto: 'Plan', puede: TODOS, mobile: 3 },
+  abastecimiento: { mod: abastecimiento, ilus: 'abastecimiento', icon: 'package-check', label: 'Abastecimiento', corto: 'Abasto', puede: TODOS },
+  asignaciones:   { mod: asignaciones,   ilus: 'supervision', icon: 'clipboard-check', label: 'Asignaciones', puede: TODOS },
   mermas:         { mod: mermas,         ilus: 'k_stock', icon: 'trending-down', label: 'Mermas', puede: TODOS },
   reingresos:     { mod: reingresos,     ilus: 'almacenamiento', icon: 'undo-2', label: 'Reingresos', puede: TODOS },
   conos:          { mod: conos,          ilus: 'k_cono', icon: 'traffic-cone', label: 'Conos', puede: TODOS },
@@ -202,8 +202,8 @@ function startApp() {
   $('#top-role').textContent = p.rol;
   buildNav();
   updateThemeButton();
-  // El botón flotante de nueva recepción solo para Almacén
-  $('.fab-cita')?.classList.toggle('hidden', !esAlmacen());
+  // El botón flotante de nueva recepción: Almacén y Administrador
+  $('.fab-cita')?.classList.toggle('hidden', !puedeRecibir());
   if (!booted) {
     booted = true;
     startClock();
