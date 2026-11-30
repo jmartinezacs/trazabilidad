@@ -208,8 +208,8 @@ export default {
         <div class="faq-hero-txt">
           <div class="faq-hero-cab"><span class="eyebrow">Centro de ayuda</span>
           <h1>Preguntas frecuentes y guía de uso</h1>
-          <p>Respuestas rápidas y guía paso a paso.</p></div>
-          <div class="faq-search">${icon('search')}<input type="search" id="faq-q" placeholder="Escribe tu duda" aria-label="Buscar en preguntas frecuentes" autocomplete="off"></div>
+          <p>Respuestas rápidas, procedimientos paso a paso y la guía completa.</p></div>
+          <div class="faq-search">${icon('search')}<input type="search" id="faq-q" placeholder="Escribe tu duda, por ejemplo «FIFO» o «cono»" aria-label="Buscar en preguntas frecuentes" autocomplete="off"></div>
           <div class="faq-meta"><span>${icon('message-circle-question')} ${totalPreguntas} respuestas</span><span>${icon('layers')} ${TEMAS.length + 2} temas</span><span>${icon('info')} Versión ${esc(APP_VERSION)}</span></div>
         </div>
         <div class="faq-guia">

@@ -70,7 +70,7 @@ function formulario(c = null) {
 export default {
   async render(el) {
     root = el;
-    el.innerHTML = `${encabezado({ eyebrow: 'Almacén', titulo: 'Conos', texto: 'Libres y en uso.', acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} Nuevo cono</button>` : '' })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Almacén', titulo: 'Conos', texto: 'Cuáles están libres y a qué asignación está ligado cada uno.', acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} Nuevo cono</button>` : '' })}
       <div class="u-res" id="cn-res"></div>
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="cn-q" type="search" placeholder="Buscar número de cono" autocomplete="off"></div></div><div id="cn-chips"></div>
         <div id="cn-body"><div class="skeleton" style="height:300px"></div></div></div>`;

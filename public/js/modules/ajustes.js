@@ -13,12 +13,12 @@ import { cargarDisponible } from './inventario.js';
 const TIPOS = {
   merma: {
     tabla: 'mermas_traz', rpc: 'registrar_merma_traz', titulo: 'Mermas', eyebrow: 'Almacén', nuevo: 'Nueva merma', pill: 'red',
-    texto: 'Pérdidas dentro del almacén.',
+    texto: 'Materia prima perdida dentro del almacén, no en producción.',
     motivos: ['Caducidad', 'Daño en el empaque o producto', 'Contaminación', 'Merma por manejo', 'Condiciones de almacenamiento', 'Corrección de conteo de inventario', 'Otro'],
   },
   reingreso: {
     tabla: 'reingresos_traz', rpc: 'registrar_reingreso_traz', titulo: 'Reingresos', eyebrow: 'Almacén', nuevo: 'Nuevo reingreso', pill: 'green',
-    texto: 'Lo que regresó sin usarse.',
+    texto: 'Materia prima que regresó de producción sin usarse.',
     motivos: ['Sobró del batch', 'Cambio de plan de producción', 'Error en la asignación de lote', 'No cumplió especificación de calidad', 'Producción cancelada o pausada', 'Otro'],
   },
 };
@@ -90,7 +90,7 @@ function crear(tipo) {
         <div class="field"><label for="aj-mot">Motivo <span class="req">*</span></label><select id="aj-mot" name="motivo" required>${T.motivos.map((m) => `<option>${m}</option>`).join('')}</select></div>
         <div class="field hidden" data-otro><label for="aj-otro">Especifica el motivo <span class="req">*</span></label><input id="aj-otro" name="otro" maxlength="200"></div>
         <div class="field"><label for="aj-fecha">Fecha <span class="req">*</span></label><input id="aj-fecha" name="fecha" type="date" required value="${todayISO()}"></div>
-        ${tipo === 'reingreso' ? '<p class="hint">⚠️ lote sin movimiento en más de 2 días (solo aviso).</p>' : ''}`,
+        ${tipo === 'reingreso' ? '<p class="hint">⚠️ marca los lotes sin movimiento en más de 2 días; es solo un aviso.</p>' : ''}`,
       onOpen: ({ form }) => {
         form.mp.addEventListener('change', async () => {
           form.lote.disabled = true; form.lote.innerHTML = '<option value="">Cargando…</option>';
@@ -112,11 +112,11 @@ function crear(tipo) {
   }
 
   return {
-    async render(el) {
+    async render(el, params = {}) {
       root = el;
       const rango = filtrosSesion.get(k('fechas')) || rangoPorDefecto(30, 0);
       el.innerHTML = `${encabezado({ eyebrow: T.eyebrow, titulo: T.titulo, texto: T.texto, acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} ${esc(T.nuevo)}</button>` : '' })}
-        <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="aj-q" type="search" placeholder="Buscar lote o motivo" autocomplete="off"></div>${filtroFechas('aj', rango)}</div>
+        <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="aj-q" type="search" placeholder="Buscar materia prima, lote o motivo" autocomplete="off"></div>${filtroFechas('aj', rango)}</div>
           <div id="aj-body"><div class="skeleton" style="height:300px"></div></div></div>`;
       refreshIcons();
       fechas = montarFechas(el, 'aj', () => cargar());
@@ -128,6 +128,8 @@ function crear(tipo) {
         } catch (err) { toast(errMsg(err), 'error', 8000); }
       });
       await cargar();
+      // Acceso rápido: ?nuevo=1 abre el formulario
+      if (params.nuevo) { history.replaceState(null, '', tipo === 'merma' ? '#/mermas' : '#/reingresos'); root?.querySelector('[data-nuevo]')?.click(); }
     },
     actualizar() { return cargar(); },
     destroy() { token++; root = null; },

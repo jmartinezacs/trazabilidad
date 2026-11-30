@@ -63,8 +63,8 @@ function formularioCodigo(tipo, x = null) {
     body: `<div class="field"><label for="cc-n">Nombre <span class="req">*</span></label><input id="cc-n" name="nombre" required maxlength="120" value="${esc(x?.nombre || '')}"></div>
       <div class="field"><label for="cc-c">Código (3 letras, único) <span class="req">*</span></label><input id="cc-c" name="codigo" required minlength="3" maxlength="3" style="text-transform:uppercase" value="${esc(x?.codigo || '')}"></div>
       ${esMp ? `<div class="field"><label for="cc-u">Unidad de medida <span class="req">*</span></label><select id="cc-u" name="unidad" ${x ? 'disabled' : ''}>${UNIDADES.map((u) => `<option value="${u}" ${u === (x?.unidad_medida || 'kg') ? 'selected' : ''}>${unidad(u)}</option>`).join('')}</select>
-        ${x ? '<p class="hint">La unidad ya no se puede cambiar.</p>' : ''}</div>` : ''}
-      <p class="hint">${icon('info')} El código nuevo aplica solo a lotes nuevos.</p>`,
+        ${x ? '<p class="hint">La unidad no se cambia una vez creada, para proteger el historial.</p>' : ''}</div>` : ''}
+      <p class="hint">${icon('info')} Cambiar el código solo afecta a los lotes que se registren después.</p>`,
     onSubmit: async ({ form }) => {
       if (!checkForm(form)) return false;
       const datos = { nombre: form.nombre.value.trim(), codigo: form.codigo.value.trim().toUpperCase() };
@@ -84,7 +84,7 @@ const filaInsumo = (d = {}) => `<div class="tz-linea tz-linea-receta" data-ins><
 
 function formularioReceta(r = null) {
   return openModal({
-    title: r ? 'Editar receta' : 'Nueva receta', subtitle: 'Aplica a planes nuevos', size: 'lg', submitText: 'Guardar receta',
+    title: r ? 'Editar receta' : 'Nueva receta', subtitle: 'Solo afecta a los planes que se generen después', size: 'lg', submitText: 'Guardar receta',
     body: `<div class="form-grid"><div class="field"><label for="rc-n">Nombre <span class="req">*</span></label><input id="rc-n" name="nombre" required maxlength="120" value="${esc(r?.nombre_producto || '')}"></div>
         <div class="field"><label for="rc-col">Color de identificación</label><input id="rc-col" name="color" type="color" value="${esc(r?.color || '#E8622E')}" class="tz-color"></div></div>
       <h4 class="u-sec">${icon('list')} Insumos por batch</h4>
@@ -115,7 +115,7 @@ export default {
   async render(el, params = {}) {
     root = el;
     if (params.tab) filtrosSesion.set('ct.tab', params.tab);
-    el.innerHTML = `${encabezado({ eyebrow: 'Catálogos', titulo: 'Catálogos', texto: 'Materias primas, proveedores y recetas.', acciones: '<span id="ct-nuevo"></span>' })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Catálogos', titulo: 'Catálogos', texto: 'Materias primas, proveedores y recetas: la base de todo lo demás.', acciones: '<span id="ct-nuevo"></span>' })}
       <div class="u-res" id="ct-res"></div><div id="ct-tabs"></div>
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="ct-q" type="search" placeholder="Buscar por nombre o código" autocomplete="off"></div></div>
         <div id="ct-body"><div class="skeleton" style="height:300px"></div></div></div>`;

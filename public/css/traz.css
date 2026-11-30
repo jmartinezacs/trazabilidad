@@ -1888,3 +1888,40 @@ html:not(.en-portal) .portal-btn { display: none !important; }
   .table-wrap.responsive td > .td-in { white-space: normal; }
   .mobile-nav a span { font-size: 10px; letter-spacing: -.01em; }
 }
+
+/* =====================================================================
+   Trazabilidad 2.2.0 · tonos de indicadores con significado y acceso rápido
+   ===================================================================== */
+/* Cada indicador con un tono propio según lo que mide (sin repetir en una misma vista):
+   rojo = problema, ámbar = en espera, verde azulado = inventario, pizarra = en cero,
+   azul = entradas, violeta = producción, verde del área = surtido. */
+.kx.t-amber { --ac: #D97706; } .kx.t-teal { --ac: #0D9488; } .kx.t-slate { --ac: #64748B; } .kx.t-orange { --ac: #EA580C; }
+.st.t-amber { --sc: #D97706; }
+
+/* Acceso rápido: el «+» despliega las acciones del rol */
+.fab-dial { position: relative; z-index: 2; display: flex; }
+.fab-dial.hidden { display: none; }
+.fab-dial-menu { position: absolute; right: 4px; bottom: calc(100% + 14px); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.fab-dial-item { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; color: var(--text);
+  opacity: 0; transform: translateY(18px) scale(.5); transform-origin: right center;
+  transition: opacity .18s ease, transform .34s cubic-bezier(.3, 1.45, .5, 1); transition-delay: calc(var(--i) * 45ms); }
+.fdi-l { padding: 8px 13px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 800; white-space: nowrap;
+  box-shadow: 0 10px 24px -12px rgba(15, 35, 50, .45); }
+.fdi-ico { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: radial-gradient(circle at 32% 24%, rgba(255, 255, 255, .35), transparent 50%), linear-gradient(150deg, color-mix(in srgb, var(--dc) 85%, #fff), var(--dc));
+  box-shadow: 0 10px 20px -8px color-mix(in srgb, var(--dc) 70%, transparent); transition: transform .15s; }
+.fdi-ico svg { width: 21px; height: 21px; }
+.fab-dial-item:hover .fdi-ico, .fab-dial-item:focus-visible .fdi-ico { transform: scale(1.08); }
+.fab-dial-item:hover .fdi-l { border-color: var(--dc); color: var(--dc); }
+body.dial-open .fab-dial-menu { pointer-events: auto; }
+body.dial-open .fab-dial-item { opacity: 1; transform: none; }
+.fab-cita svg { transition: transform .32s cubic-bezier(.3, 1.45, .5, 1); }
+body.dial-open .fab-cita svg { transform: rotate(135deg); }
+body.dial-open .fab-cita .fab-tip { opacity: 0 !important; }
+body.dial-open .fab-cita::after { animation: none !important; }
+.fab-velo { position: fixed; inset: 0; z-index: 440; background: rgba(6, 18, 28, .38); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  opacity: 0; pointer-events: none; transition: opacity .2s; }
+body.dial-open .fab-velo { opacity: 1; pointer-events: auto; }
+body.menu-open .fab-velo { display: none; }
+@media (max-width: 720px) { .fdi-ico { width: 44px; height: 44px; flex-basis: 44px; } .fdi-l { font-size: 12.5px; padding: 7px 11px; } }
+@media (prefers-reduced-motion: reduce) { .fab-dial-item, .fab-cita svg, .fab-velo { transition: none; } }

@@ -139,7 +139,7 @@ function detalle(b) {
       <div class="fh-pills"><span class="pill ${a[1]}">${icon(a[2])} ${esc(a[0])}</span></div></div></div>
       <div class="fp"><div class="fp-it"><small>Realizado por</small>${actorHTML(b)}</div><div class="fp-it"><small>Fecha y hora</small><b>${esc(fmtDateTime(b.created_at))}</b></div><div class="fp-it"><small>Folio del movimiento</small><b class="mono">#${b.id}</b></div></div>
       ${lineas ? `<div class="table-wrap"><table class="table compact bit-diff"><thead><tr><th class="izq">Campo</th>${cambio ? '<th class="izq">Antes</th><th class="izq">Después</th>' : '<th class="izq" colspan="2">Valor</th>'}</tr></thead><tbody>${lineas}</tbody></table></div>` : '<p class="fs-vacio">Sin detalle de campos.</p>'}
-      <p class="hint">${icon('lock')} Solo lectura.</p></div>`,
+      <p class="hint">${icon('lock')} La bitácora es de solo lectura: nadie puede editarla.</p></div>`,
   });
 }
 
@@ -154,7 +154,7 @@ function exportar() {
 export default {
   async render(el) {
     root = el; pagina = 1;
-    el.innerHTML = `${encabezado({ eyebrow: 'Auditoría', titulo: 'Bitácora', texto: 'Quién, qué y cuándo.', acciones: `<button class="btn secondary" data-csv>${icon('file-spreadsheet')} Exportar</button>` })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Auditoría', titulo: 'Bitácora', texto: 'Cada alta, cambio y acción: quién, qué y cuándo.', acciones: `<button class="btn secondary" data-csv>${icon('file-spreadsheet')} Exportar</button>` })}
       <div class="u-res" id="b-res">${'<div class="skeleton" style="height:76px"></div>'.repeat(4)}</div>
       <div class="card"><div class="toolbar bit-filtros">
         <div class="search">${icon('search')}<input type="search" id="b-q" placeholder="Buscar por persona o registro" aria-label="Buscar" autocomplete="off"></div>

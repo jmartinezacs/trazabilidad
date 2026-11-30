@@ -133,10 +133,11 @@
       <button class="icon-btn" data-action="update-later" aria-label="Más tarde"><i data-lucide="x"></i></button>
     </div>
 
-    <!-- Botones flotantes: volver al portal, nueva recepción (Almacén) e inicio -->
+    <!-- Botones flotantes: volver al portal, acceso rápido (según el rol) e inicio -->
+    <div class="fab-velo" data-action="dial-cerrar" aria-hidden="true"></div>
     <div class="fabs">
       <a class="fab fab-portal portal-btn" href="/" aria-label="Volver al portal"><i data-lucide="layout-grid"></i><span class="fab-tip">Volver al portal</span></a>
-      <button class="fab fab-cita" data-action="go-nueva" aria-label="Nueva recepción"><i data-lucide="plus"></i><span class="fab-tip">Nueva recepción</span></button>
+      <div class="fab-dial hidden" id="fab-dial"><div class="fab-dial-menu" id="fab-dial-menu" role="menu" aria-label="Acceso rápido"></div><button class="fab fab-cita" data-action="dial" aria-expanded="false" aria-controls="fab-dial-menu" aria-label="Acceso rápido"><i data-lucide="plus"></i><span class="fab-tip">Acceso rápido</span></button></div>
       <button class="fab fab-home" data-action="go-home" aria-label="Ir al panel principal"><i data-lucide="house"></i><span class="fab-tip">Panel principal</span></button>
     </div>
   </div>

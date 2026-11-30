@@ -104,7 +104,7 @@ function confirmar(a) {
         Cono asignado: ${cono ? `<span class="tz-chip blue">${esc(cono)}</span>` : 'ninguno'} · Cantidad abastecida: <b>${fmtCant(asignado, u)}</b>
         ${colchon ? `<br><span class="tz-aviso">${icon('alert-triangle')} Incluye colchón extra de Almacén; la teórica de cada batch sigue siendo la de la receta.</span>` : ''}</div>
       <h4 class="u-sec">${emoji('paquete', 'sm')} Batches de este lote</h4>
-      <p class="hint">Desmarca el batch que no alcanzó; lo que falte se busca solo.</p>
+      <p class="hint">Desmarca el batch que no alcanzó y escribe lo usado; lo que falte se busca solo en otro lote.</p>
       <div class="tz-batches">${teoricas.map((t, i) => `<div class="tz-batch" data-t="${t}" data-modo="alcanzo">
         <span class="tz-batch-n">${a.batch_inicio + i}</span><label class="opt-check"><input type="checkbox" data-ok checked><span class="mc-box">${icon('check')}</span><span>Batch ${a.batch_inicio + i}</span></label>
         <span class="tz-batch-t">Teórica: ${fmtCant(t, u)}</span>
@@ -112,7 +112,7 @@ function confirmar(a) {
         <input type="number" class="hidden" data-real min="0" step="0.01" inputmode="decimal" placeholder="0 si no se usó nada" aria-label="Cantidad del batch ${a.batch_inicio + i} (${esc(unidad(u))})"></div>`).join('')}</div>
       <div class="tz-vivo" data-vivo></div>
       <h4 class="u-sec">${emoji('k_cono', 'sm')} Cono</h4>
-      <label class="switch-row"><span><b>El cono físico coincide con el que muestra el sistema</b><br><small class="hint">Si no, queda «Con discrepancia».</small></span><input type="checkbox" name="cono" checked></label>`,
+      <label class="switch-row"><span><b>El cono físico coincide con el que muestra el sistema</b><br><small class="hint">Si no coincide, queda «Con discrepancia».</small></span><input type="checkbox" name="cono" checked></label>`,
     onOpen: ({ wrap }) => {
       const vivo = wrap.querySelector('[data-vivo]');
       const resumen = () => {
@@ -146,8 +146,8 @@ export default {
   async render(el) {
     root = el; abiertos = new Set([todayISO()]);
     const rango = filtrosSesion.get('as.fechas') || rangoPorDefecto(7, 2);
-    el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Asignaciones', texto: 'Qué lote va a cada batch.' })}
-      <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="as-q" type="search" placeholder="Buscar receta o lote" autocomplete="off"></div>${filtroFechas('as', rango)}</div><div id="as-chips"></div></div>
+    el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Asignaciones', texto: 'Qué lote se usó en cada batch, con su cono y su confirmación.' })}
+      <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="as-q" type="search" placeholder="Buscar receta, materia prima o lote" autocomplete="off"></div>${filtroFechas('as', rango)}</div><div id="as-chips"></div></div>
       <div id="as-body"><div class="skeleton" style="height:320px"></div></div>`;
     refreshIcons();
     fechas = montarFechas(el, 'as', () => cargar());

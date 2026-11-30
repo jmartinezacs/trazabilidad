@@ -69,14 +69,14 @@ function filaLote(l = {}) {
 async function formulario(r = null) {
   cat = await getCatalogos();
   return openModal({
-    title: r ? 'Editar recepción' : 'Nueva recepción', subtitle: r ? 'Solo sin movimientos' : 'Una entrega, uno o más lotes', size: 'xl', submitText: r ? 'Guardar cambios' : 'Guardar recepción',
+    title: r ? 'Editar recepción' : 'Nueva recepción', subtitle: r ? 'Solo mientras ningún lote tenga movimientos' : 'Una entrega puede traer varios lotes', size: 'xl', submitText: r ? 'Guardar cambios' : 'Guardar recepción',
     body: `<div class="form-grid">
         <div class="field"><label for="rc-fecha">Fecha <span class="req">*</span></label><input id="rc-fecha" name="fecha" type="date" required value="${esc(r?.fecha || todayISO())}"></div>
         <div class="field"><label for="rc-prov">Proveedor <span class="req">*</span></label><select id="rc-prov" name="proveedor" data-buscar required><option value="">Selecciona…</option>${cat.proveedores.map((p) => `<option value="${p.id}" ${p.id === r?.proveedor_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></div></div>
       <h4 class="u-sec">${icon('layers')} Lotes de esta recepción</h4>
       <div id="rc-lotes">${(r?.lotes?.length ? r.lotes : [{}]).map(filaLote).join('')}</div>
       <button type="button" class="btn secondary sm" data-agregar>${icon('plus')} Agregar lote</button>
-      <p class="hint">${icon('info')} El lote interno se genera solo.</p>`,
+      <p class="hint">${icon('info')} El lote interno se genera solo: materia prima + proveedor + fecha + consecutivo.</p>`,
     onOpen: ({ wrap }) => {
       const cont = wrap.querySelector('#rc-lotes');
       const numerar = () => cont.querySelectorAll('[data-lote]').forEach((d, i) => { d.querySelector('.tz-linea-n').textContent = `Lote ${i + 1}`; });
@@ -106,8 +106,8 @@ export default {
   async render(el, params = {}) {
     root = el;
     const rango = filtrosSesion.get('rc.fechas') || rangoPorDefecto(30, 0);
-    el.innerHTML = `${encabezado({ eyebrow: 'Almacén', titulo: 'Recepciones', texto: 'Entregas y sus lotes.', acciones: puedeRecibir() ? `<button class="btn primary" data-nueva>${icon('plus')} Nueva recepción</button>` : '' })}
-      <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="rc-q" type="search" placeholder="Buscar proveedor o lote" autocomplete="off"></div>${filtroFechas('rc', rango)}</div></div>
+    el.innerHTML = `${encabezado({ eyebrow: 'Almacén', titulo: 'Recepciones', texto: 'Cada entrega de proveedor con los lotes internos que generó.', acciones: puedeRecibir() ? `<button class="btn primary" data-nueva>${icon('plus')} Nueva recepción</button>` : '' })}
+      <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="rc-q" type="search" placeholder="Buscar proveedor, lote o materia prima" autocomplete="off"></div>${filtroFechas('rc', rango)}</div></div>
       <div id="rc-body"><div class="skeleton" style="height:320px"></div></div>`;
     refreshIcons();
     fechas = montarFechas(el, 'rc', () => cargar());

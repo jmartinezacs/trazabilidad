@@ -12,7 +12,7 @@ $utf8 = New-Object Text.UTF8Encoding($false)
 function Read-Text($rel) { ([IO.File]::ReadAllText((Join-Path $Src $rel), [Text.Encoding]::UTF8)).Replace("`r`n", "`n") }
 
 # ---------- 1. Empaquetar módulos ES en un script clásico ----------
-$order = @('core', 'ui', 'modules/inventario', 'modules/panel', 'modules/recepciones', 'modules/plan', 'modules/abastecimiento',
+$order = @('core', 'ui', 'modules/inventario', 'modules/global', 'modules/panel', 'modules/recepciones', 'modules/plan', 'modules/abastecimiento',
            'modules/asignaciones', 'modules/ajustes', 'modules/conos', 'modules/catalogos', 'modules/usuarios', 'modules/bitacora', 'modules/perfil', 'modules/ayuda', 'app')
 function Resolve-Key([string]$from, [string]$spec) {
   $s = $spec -replace '\.js$', ''

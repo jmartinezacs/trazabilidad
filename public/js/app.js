@@ -4,12 +4,13 @@
 // =====================================================================
 import {
   sb, state, prefs, esc, icon, refreshIcons, toast, errMsg, openModal, checkForm,
-  destroyCharts, APP_VERSION, TZ, navigate, avatarHTML, restyleCharts, fotoDe, emoji, filtrosSesion, invalidarCatalogos, invalidarLotes, esAdmin, esAlmacen, puedeRecibir,
+  destroyCharts, APP_VERSION, TZ, navigate, avatarHTML, restyleCharts, fotoDe, emoji, filtrosSesion, invalidarCatalogos, invalidarLotes, esAdmin, esAlmacen, esSupervisor, puedeRecibir,
   BASE, EN_PORTAL, K_REMEMBER, K_THEME,
   registrarServiceWorker,
 } from './core.js';
 import panel from './modules/panel.js';
 import inventario from './modules/inventario.js';
+import invGlobal from './modules/global.js';
 import recepciones from './modules/recepciones.js';
 import plan from './modules/plan.js';
 import abastecimiento from './modules/abastecimiento.js';
@@ -27,6 +28,7 @@ const ADMIN = () => esAdmin();
 // mobile: prioridad en la barra inferior (se muestran las 5 primeras)
 const ROUTES = {
   panel:          { mod: panel,          ilus: 'n_panel', icon: 'layout-dashboard', label: 'Panel', puede: TODOS, mobile: 1 },
+  global:         { mod: invGlobal,      ilus: 'paquete', icon: 'warehouse', label: 'Inventario global', puede: TODOS },
   inventario:     { mod: inventario,     ilus: 'n_lotes', icon: 'layers', label: 'Inventario por lote', corto: 'Inventario', puede: TODOS, mobile: 4 },
   recepciones:    { mod: recepciones,    ilus: 'recepcion', icon: 'truck', label: 'Recepciones', corto: 'Recepción', puede: TODOS, mobile: 2 },
   plan:           { mod: plan,           ilus: 'receta', icon: 'calendar-days', label: 'Plan de producción', corto: 'Plan', puede: TODOS, mobile: 3 },
@@ -202,8 +204,7 @@ function startApp() {
   $('#top-role').textContent = p.rol;
   buildNav();
   updateThemeButton();
-  // El botón flotante de nueva recepción: Almacén y Administrador
-  $('.fab-cita')?.classList.toggle('hidden', !puedeRecibir());
+  montarDial();
   if (!booted) {
     booted = true;
     startClock();
@@ -282,7 +283,49 @@ async function route() {
   }
 }
 
+// ---------------- Acceso rápido (botón flotante) ----------------
+// Un toque despliega, con animación, los accesos del rol: Almacén captura (formularios directos);
+// los demás roles saltan a sus vistas más usadas. Con un solo acceso, el botón lo abre directo.
+const A = {
+  recepcion: { go: '#/recepciones?nueva=1', l: 'Nueva recepción', ico: 'truck', c: '#2563EB' },
+  plan: { go: '#/plan?nuevo=1', l: 'Nuevo plan de producción', ico: 'calendar-plus', c: '#7C3AED' },
+  generar: { go: '#/abastecimiento?generar=1', l: 'Generar abastecimiento', ico: 'package-check', c: '#278719' },
+  merma: { go: '#/mermas?nuevo=1', l: 'Nueva merma', ico: 'trending-down', c: '#DC2626' },
+  reingreso: { go: '#/reingresos?nuevo=1', l: 'Nuevo reingreso', ico: 'undo-2', c: '#0D9488' },
+  confirmar: { go: '#/asignaciones', l: 'Confirmar asignaciones', ico: 'clipboard-check', c: '#D97706' },
+  verGlobal: { go: '#/global', l: 'Inventario global', ico: 'warehouse', c: '#0D9488' },
+  verAbasto: { go: '#/abastecimiento', l: 'Abastecimiento', ico: 'package-check', c: '#278719' },
+  verPlan: { go: '#/plan', l: 'Plan de producción', ico: 'calendar-days', c: '#7C3AED' },
+  verAsig: { go: '#/asignaciones', l: 'Asignaciones', ico: 'clipboard-check', c: '#D97706' },
+  verBitacora: { go: '#/bitacora', l: 'Bitácora', ico: 'history', c: '#475569' },
+};
+const ACCESOS_ROL = {
+  'Almacén': ['recepcion', 'plan', 'generar', 'merma', 'reingreso'],
+  Administrador: ['recepcion', 'verGlobal', 'verAbasto', 'verAsig', 'verBitacora'],
+  Supervisor: ['confirmar', 'verAbasto', 'verPlan', 'verGlobal'],
+  Consulta: ['verGlobal', 'verPlan', 'verAbasto', 'verAsig'],
+};
+const accesos = () => (ACCESOS_ROL[state.profile?.rol] || []).map((k) => A[k]);
+function montarDial() {
+  const l = accesos(), dial = $('#fab-dial');
+  if (!dial) return;
+  dial.classList.toggle('hidden', !l.length);
+  const btn = dial.querySelector('.fab-cita');
+  const tip = l.length === 1 ? l[0].l : 'Acceso rápido';
+  btn.setAttribute('aria-label', tip); btn.querySelector('.fab-tip').textContent = tip;
+  $('#fab-dial-menu').innerHTML = l.length > 1 ? l.map((x, i) => `<button type="button" class="fab-dial-item" role="menuitem" data-action="acceso" data-go="${esc(x.go)}" style="--dc:${x.c};--i:${l.length - 1 - i}" tabindex="-1"><span class="fdi-l">${esc(x.l)}</span><span class="fdi-ico">${icon(x.ico)}</span></button>`).join('') : '';
+  refreshIcons();
+}
+function abrirDial(abrir) {
+  document.body.classList.toggle('dial-open', abrir);
+  $('#fab-dial .fab-cita')?.setAttribute('aria-expanded', String(abrir));
+  document.querySelectorAll('.fab-dial-item').forEach((b) => { b.tabIndex = abrir ? 0 : -1; });
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('dial-open')) abrirDial(false); });
+window.addEventListener('hashchange', () => abrirDial(false));
+
 // ---------------- Eventos globales ----------------
+
 function bindGlobalEvents() {
   document.addEventListener('click', async (e) => {
     if (e.target.closest('#nav a, #mobile-nav a')) closeMenu();
@@ -296,6 +339,9 @@ function bindGlobalEvents() {
       case 'go-profile': navigate('#/perfil'); break;
       case 'go-home': navigate('#/panel'); break;
       case 'go-nueva': navigate('#/recepciones?nueva=1'); break;
+      case 'dial': { const l = accesos(); if (l.length === 1) navigate(l[0].go); else abrirDial(!document.body.classList.contains('dial-open')); break; }
+      case 'dial-cerrar': abrirDial(false); break;
+      case 'acceso': abrirDial(false); navigate(a.dataset.go); break;
       case 'toggle-fs': alternarPantallaCompleta(); break;
       case 'logout': await logout(); break;
       case 'reload-app': location.reload(); break;
