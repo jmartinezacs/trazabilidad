@@ -1931,3 +1931,6 @@ body.dial-open .fab-velo { opacity: 1; pointer-events: auto; }
 body.menu-open .fab-velo { display: none; }
 @media (max-width: 720px) { .fdi-ico { width: 44px; height: 44px; flex-basis: 44px; } .fdi-l { font-size: 12.5px; padding: 7px 11px; } }
 @media (prefers-reduced-motion: reduce) { .fab-dial-item, .fab-cita svg, .fab-velo { transition: none; } }
+
+/* 2.3.0 · Plan «Completo con excepción»: sus insumos con diferencia no se marcan como alerta */
+.tz-subt.exc { color: #0D9488; }

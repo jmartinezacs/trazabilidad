@@ -7,11 +7,11 @@
 // =====================================================================
 import {
   sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, confirmDialog, checkForm, getCatalogos, getLotes, invalidarLotes,
-  fmtDate, fmtCant, fmtNum, unidad, esAlmacen, filtrosSesion, debounce, puntoReceta, estatusPill, chipEtiqueta, chipLote, todayISO, COLORES_ETIQUETA, emoji,
+  fmtDate, fmtCant, fmtNum, unidad, esAlmacen, puedeRecibir, filtrosSesion, debounce, puntoReceta, estatusPill, chipEtiqueta, chipLote, todayISO, COLORES_ETIQUETA, emoji,
 } from '../core.js';
 import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado, seccionarPorFecha, htmlSecciones } from '../ui.js';
 
-const ESTATUS = ['Sin generar', 'Completo', 'Incompleto'];
+const ESTATUS = ['Sin generar', 'Completo', 'Completo con excepción', 'Incompleto'];
 let root = null, token = 0, planes = [], cat = null, lotes = null, fechas = null, abiertos = new Set(), resumenPdf = new Map();
 const est = () => filtrosSesion.get('ab.est') || '';
 
@@ -68,10 +68,10 @@ function tarjetaPlan(p) {
   resumenPdf.set(p.id, { p, r, ins });
   const falta = ins.filter((i) => !i.ok), cub = ins.filter((i) => i.ok), borr = ins.some((i) => i.hayBorrador);
   return `<article class="tz-grupo tz-plegable ${abierto ? 'abierto' : ''}" data-plan="${p.id}"><header class="tz-grupo-h oscuro" data-toggle="${p.id}">${cab}
-      <span class="tz-grupo-acc">${alm && borr ? `<button type="button" class="btn sm s-green" data-conftodo="${p.id}">${icon('check-check')} Confirmar todo</button>` : ''}<button type="button" class="btn secondary sm" data-pdf="${p.id}">${icon('file-down')} PDF</button></span>
+      <span class="tz-grupo-acc">${puedeRecibir() && p.estatus_abastecimiento === 'Incompleto' && !borr && p.fecha <= todayISO() ? `<button type="button" class="btn sm secondary" data-cerrar="${p.id}">${icon('circle-check-big')} Cerrar con excepción</button>` : ''}${alm && borr ? `<button type="button" class="btn sm s-green" data-conftodo="${p.id}">${icon('check-check')} Confirmar todo</button>` : ''}<button type="button" class="btn secondary sm" data-pdf="${p.id}">${icon('file-down')} PDF</button></span>
       <span class="tz-chev">${icon('chevron-down')}</span></header>
     <div class="tz-grupo-b">
-      ${falta.length ? `<div class="tz-subt bad">${emoji('n_alerta', 'sm')} Insumos con faltante (${falta.length})</div>${falta.map((i) => tarjetaInsumo(p, i, alm)).join('')}` : `<div class="tz-subt ok">${emoji('activo', 'sm')} Todos los insumos están cubiertos</div>`}
+      ${falta.length ? `<div class="tz-subt ${p.estatus_abastecimiento === 'Completo con excepción' ? 'exc' : 'bad'}">${emoji(p.estatus_abastecimiento === 'Completo con excepción' ? 'activo' : 'n_alerta', 'sm')} ${p.estatus_abastecimiento === 'Completo con excepción' ? 'Insumos con diferencia: el plan se cerró con excepción' : 'Insumos con faltante'} (${falta.length})</div>${falta.map((i) => tarjetaInsumo(p, i, alm)).join('')}` : `<div class="tz-subt ok">${emoji('activo', 'sm')} Todos los insumos están cubiertos</div>`}
       ${cub.length ? `<div class="tz-subt">Insumos cubiertos (${cub.length})</div>${cub.map((i) => tarjetaInsumo(p, i, alm)).join('')}` : ''}
     </div></article>`;
 }
@@ -273,6 +273,12 @@ export default {
           const { error } = await sb.rpc('confirmar_insumo_traz', { p_plan_id: b.dataset.confins, p_materia_prima_id: b.dataset.mp });
           if (error) throw error;
           toast('Insumo confirmado: el material salió del inventario y espera la confirmación del supervisor.', 'success'); await recargar(); return;
+        }
+        if (b?.dataset.cerrar) {
+          if (!await confirmDialog({ title: 'Cerrar con excepción', message: 'Úsalo cuando el plan sí se produjo, aunque se usó más de una materia prima y menos de otra. El plan queda «Completo con excepción», sale de las alertas y ya no se le surte más material.', confirmText: 'Cerrar plan' })) return;
+          const { error } = await sb.rpc('cerrar_plan_excepcion_traz', { p_plan_id: b.dataset.cerrar });
+          if (error) throw error;
+          toast('Plan cerrado como «Completo con excepción».', 'success'); await recargar(); return;
         }
         if (b?.dataset.conftodo) {
           b.disabled = true;

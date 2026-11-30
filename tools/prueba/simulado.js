@@ -44,6 +44,8 @@
   const p1 = plan(-1, 0, 4, 'Completo'); asig(p1, 1, 0, 1, 4, 48, 'Confirmado', conos[0].id, 48); asig(p1, 2, 1, 1, 4, 16, 'Con discrepancia', conos[1].id, 14); asig(p1, 4, 2, 1, 4, 10, 'No verificada');
   const p2 = plan(0, 1, 6, 'Incompleto'); asig(p2, 0, 3, 1, 6, 90, 'Pendiente', conos[2].id); asig(p2, 2, 6, 1, 6, 18, 'Borrador'); asig(p2, 4, 2, 1, 4, 22, 'Borrador');
   const p3 = plan(0, 0, 3, 'Completo'); asig(p3, 1, 4, 1, 3, 36, 'Borrador'); asig(p3, 2, 1, 1, 3, 12, 'Borrador'); asig(p3, 4, 5, 1, 3, 7.5, 'Borrador');
+  const p4 = plan(-2, 1, 4, 'Completo con excepción'); asig(p4, 0, 0, 1, 3, 40, 'No verificada');
+  const p5 = plan(-3, 0, 2, 'Incompleto'); asig(p5, 1, 0, 1, 1, 12, 'No verificada');
   plan(1, 1, 5, 'Sin generar');
   asignaciones.filter((a) => a.estatus !== 'Borrador' && a.estatus !== 'Cancelado').forEach((a) => movimientos.push({ id: uid('mv', movimientos.length), tipo: 'salida', lote_id: a.lote_id, cantidad: a.cantidad_asignada, fecha: `${hoy}T09:00:00Z` }));
   mermas.push({ id: uid('mr', 0), lote_id: lotes[1].id, cantidad: 2, motivo: 'Daño en el empaque o producto', fecha: dia(-2), registrado_por: usuarios[0].id, created_at: `${dia(-2)}T10:00:00Z` });

@@ -112,7 +112,7 @@ export const chipEtiqueta = (c) => (COLORES_ETIQUETA[c] ? `<span class="tz-etq" 
 export const puntoReceta = (color, big = false) => `<span class="tz-receta-dot${big ? ' lg' : ''}" style="background:${esc(color || '#94A3B8')}"></span>`;
 export const chipLote = (t, cls = 'teal') => (t ? `<span class="tz-chip ${cls}">${esc(t)}</span>` : '<span class="cell-sub">—</span>');
 // Estatus: color de su píldora
-export const ESTATUS_PILL = { Completo: 'ok', Incompleto: 'bad', 'Sin generar': 'violet', Borrador: 'violet', Pendiente: 'warn', Confirmado: 'ok', 'Con discrepancia': 'orange', 'No verificada': 'gray', Cancelado: 'gray' };
+export const ESTATUS_PILL = { Completo: 'ok', 'Completo con excepción': 'teal', Incompleto: 'bad', 'Sin generar': 'violet', Borrador: 'violet', Pendiente: 'warn', Confirmado: 'ok', 'Con discrepancia': 'orange', 'No verificada': 'gray', Cancelado: 'gray' };
 export const estatusPill = (e, txt) => `<span class="pill ${ESTATUS_PILL[e] || 'gray'}">${esc(txt || e)}</span>`;
 
 // Catálogos (materias, proveedores, recetas con su fórmula, conos y usuarios) en caché de sesión

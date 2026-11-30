@@ -10,7 +10,7 @@ import {
 } from '../core.js';
 import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado } from '../ui.js';
 
-const ESTATUS = ['Sin generar', 'Completo', 'Incompleto'];
+const ESTATUS = ['Sin generar', 'Completo', 'Completo con excepción', 'Incompleto'];
 let root = null, token = 0, planes = [], cat = null, fechas = null;
 const est = () => filtrosSesion.get('pl.est') || '';
 
