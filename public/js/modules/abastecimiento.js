@@ -7,7 +7,7 @@
 // =====================================================================
 import {
   sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, confirmDialog, checkForm, getCatalogos, getLotes, invalidarLotes,
-  fmtDate, fmtCant, fmtNum, unidad, esAlmacen, puedeRecibir, filtrosSesion, debounce, puntoReceta, estatusPill, chipEtiqueta, chipLote, todayISO, COLORES_ETIQUETA, emoji,
+  fmtDate, fmtCant, fmtNum, unidad, esAlmacen, puedeRecibir, filtrosSesion, debounce, puntoReceta, estatusPill, chipEtiqueta, chipLote, todayISO, textoBatches, COLORES_ETIQUETA, emoji,
 } from '../core.js';
 import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado, seccionarPorFecha, htmlSecciones } from '../ui.js';
 
@@ -221,16 +221,27 @@ async function pdf(planId) {
   doc.autoTable({ ...estilo, startY: y + 4, head: [['Materia prima', 'Necesario', 'Cubierto', 'Estatus']],
     body: ins.map((i) => [i.mp?.nombre || '—', fmtCant(i.necesario, i.mp?.unidad_medida), fmtCant(i.cubierto, i.mp?.unidad_medida), i.ok ? 'Cubierto' : `Falta ${fmtCant(i.necesario - i.cubierto, i.mp?.unidad_medida)}`]),
     didParseCell: (d) => { if (d.section === 'body' && d.column.index === 3) { d.cell.styles.textColor = d.cell.raw === 'Cubierto' ? [22, 128, 61] : [185, 28, 28]; d.cell.styles.fontStyle = 'bold'; } } });
-  const det = [];
+  // Detalle con el orden del formato de Almacén: Cono · Materia prima · Lote proveedor · Cantidad · Lote interno,
+  // y después lo que agrega la app (batches, proveedor y etiqueta). Ordenado por número de cono; sin cono al final.
+  const det = [], numCono = (a) => { const n = a.cono_id ? cat.cono(a.cono_id)?.numero : null; return n ?? null; };
+  const filasDet = [];
   ins.forEach((i) => {
-    if (!i.filas.length) { det.push([i.mp?.nombre || '—', 'Sin lote disponible', '—', '—', '—', '—', '—', '—']); return; }
-    i.filas.forEach((a) => { const l = lotes.get(a.lote_id); det.push([i.mp?.nombre || '—', l?.lote_interno || '—', l?.lote_proveedor || '—', cat.proveedor(l?.proveedor_id)?.nombre || '—', l?.color_etiqueta || '—', a.cono_id ? cat.cono(a.cono_id)?.numero || '—' : '—', fmtCant(a.cantidad_asignada, i.mp?.unidad_medida), a.estatus === 'Borrador' ? 'Sin confirmar' : a.estatus]); });
+    if (!i.filas.length) { filasDet.push({ orden: [2, '', i.mp?.nombre || ''], fila: ['—', i.mp?.nombre || '—', 'Sin lote disponible', '—', '—', '—', '—', '—'] }); return; }
+    i.filas.forEach((a) => {
+      const l = lotes.get(a.lote_id), n = numCono(a);
+      filasDet.push({ orden: [n === null ? 1 : 0, n === null ? '' : String(n).padStart(6, '0'), i.mp?.nombre || '', a.batch_inicio],
+        fila: [n === null ? 'No aplica' : String(n), i.mp?.nombre || '—', l?.lote_proveedor || '—', fmtCant(a.cantidad_asignada, i.mp?.unidad_medida) + (a.estatus === 'Borrador' ? ' *' : ''),
+          l?.lote_interno || '—', textoBatches(a.batch_inicio, a.batch_fin), cat.proveedor(l?.proveedor_id)?.nombre || '—', l?.color_etiqueta || '—'] });
+    });
   });
+  filasDet.sort((x, y) => { for (let k = 0; k < 4; k++) { const a = x.orden[k] ?? 0, b = y.orden[k] ?? 0; if (a < b) return -1; if (a > b) return 1; } return 0; }).forEach((f) => det.push(f.fila));
+  const hayBorrador = ins.some((i) => i.filas.some((a) => a.estatus === 'Borrador'));
   const y2 = doc.lastAutoTable.finalY + 12;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...TINTA); doc.text('Detalle por lote', 12, y2);
-  doc.autoTable({ ...estilo, startY: y2 + 4, styles: { ...estilo.styles, fontSize: 7.8, cellPadding: 2.4 }, head: [['Materia prima', 'Lote interno', 'Lote proveedor', 'Proveedor', 'Etiqueta', 'Cono', 'Cantidad', 'Estatus']], body: det,
-    columnStyles: { 4: { cellPadding: { top: 2.4, right: 2.4, bottom: 2.4, left: 7 } } },
-    didDrawCell: (d) => { if (d.section === 'body' && d.column.index === 4) { const h = COLORES_ETIQUETA[d.cell.raw]; if (h) { doc.setFillColor(parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)); doc.circle(d.cell.x + 3.6, d.cell.y + d.cell.height / 2, 1.4, 'F'); } } } });
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...TINTA); doc.text('Abastecimiento por cono', 12, y2);
+  doc.autoTable({ ...estilo, startY: y2 + 4, styles: { ...estilo.styles, fontSize: 7.8, cellPadding: 2.4 }, head: [['Cono', 'Materia prima', 'Lote proveedor', 'Cantidad', 'Lote interno', 'Batches', 'Proveedor', 'Etiqueta']], body: det,
+    columnStyles: { 0: { halign: 'center', fontStyle: 'bold' }, 3: { halign: 'right', fontStyle: 'bold' }, 5: { halign: 'center' }, 7: { cellPadding: { top: 2.4, right: 2.4, bottom: 2.4, left: 7 } } },
+    didDrawCell: (d) => { if (d.section === 'body' && d.column.index === 7) { const h = COLORES_ETIQUETA[d.cell.raw]; if (h) { doc.setFillColor(parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)); doc.circle(d.cell.x + 3.6, d.cell.y + d.cell.height / 2, 1.4, 'F'); } } } });
+  if (hayBorrador) { doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(...GRIS); doc.text('* Propuesta todavía sin confirmar por Almacén (aún no sale del inventario).', 12, doc.lastAutoTable.finalY + 6); }
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setDrawColor(...LINEA); doc.line(12, H - 12, W - 12, H - 12);
