@@ -7,7 +7,7 @@
 // =====================================================================
 import {
   sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, confirmDialog, checkForm, getCatalogos, getLotes, invalidarLotes,
-  fmtDate, fmtCant, fmtNum, unidad, esAlmacen, puedeRecibir, filtrosSesion, debounce, puntoReceta, estatusPill, chipEtiqueta, chipLote, todayISO, textoBatches, COLORES_ETIQUETA, emoji,
+  fmtDate, fmtCant, fmtNum, unidad, esAlmacen, puedeRecibir, filtrosSesion, debounce, puntoReceta, estatusPill, chipEtiqueta, chipLote, todayISO, addDays, invalidarCatalogos, textoBatches, COLORES_ETIQUETA, emoji,
 } from '../core.js';
 import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado, seccionarPorFecha, htmlSecciones } from '../ui.js';
 
@@ -39,6 +39,7 @@ function lineaLote(a, it, alm) {
     <span><small>Cono</small>${cono ? `<span class="tz-chip blue">${esc(cono)}</span>` : '<span class="cell-sub">—</span>'}</span>
     <span><small>Cantidad</small><b>${fmtCant(a.cantidad_asignada, u)}</b></span>
     <span><small>Estatus</small>${estatusPill(a.estatus, a.estatus === 'Borrador' ? 'Sin confirmar' : a.estatus)}</span>
+    ${a.estatus !== 'Borrador' && puedeRecibir() ? `<span class="tz-lote-acc"><button type="button" class="btn secondary sm" data-cono="${a.id}">${icon('traffic-cone')} Cambiar cono</button></span>` : ''}
     ${alm && a.estatus === 'Borrador' ? `<span class="tz-lote-acc"><button type="button" class="btn secondary sm" data-edasig="${a.id}">${icon('pencil')} Editar</button><button type="button" class="btn sm s-red" data-delasig="${a.id}">${icon('x')} Eliminar</button></span>` : ''}
   </div>`;
 }
@@ -138,6 +139,30 @@ async function opcionesConos(actual) {
   const { data } = await sb.from('conos_traz').select('id, numero').eq('disponible', true).eq('activo', true);
   const lista = (data || libres).sort((a, b) => a.numero.localeCompare(b.numero, undefined, { numeric: true }));
   return `${actual ? `<option value="">${esc(actual)} (el que ya tiene)</option>` : '<option value="">Sin cono por ahora</option>'}${lista.map((c) => `<option value="${c.id}">${esc(c.numero)}</option>`).join('')}`;
+}
+
+// Cambiar solo el cono de un lote ya surtido (también de días pasados). Para hoy y ayer solo se ofrecen conos libres.
+async function cambiarCono(id) {
+  const { data: a, error } = await sb.from('asignaciones_traz').select('id, cono_id, lote_id, materia_prima_id, batch_inicio, batch_fin, plan:planes_traz(fecha)').eq('id', id).single();
+  if (error) throw error;
+  const reciente = a.plan.fecha >= addDays(todayISO(), -1);
+  const { data: cs, error: e2 } = await sb.from('conos_traz').select('id, numero, disponible').eq('activo', true);
+  if (e2) throw e2;
+  const lista = (cs || []).filter((c) => !reciente || c.disponible || c.id === a.cono_id).sort((x, y) => x.numero.localeCompare(y.numero, undefined, { numeric: true }));
+  const mp = cat.materia(a.materia_prima_id), l = lotes.get(a.lote_id);
+  const ok = await openModal({
+    title: 'Cambiar cono', subtitle: `${mp?.nombre || '—'} · lote ${l?.lote_interno || '—'} · ${fmtDate(a.plan.fecha)}`, size: 'sm', submitText: 'Guardar',
+    body: `<div class="field"><label for="cc-cono">Cono</label><select id="cc-cono" name="cono" data-buscar>
+        <option value="" ${a.cono_id ? '' : 'selected'}>No aplica (sin cono)</option>
+        ${lista.map((c) => `<option value="${c.id}" ${c.id === a.cono_id ? 'selected' : ''}>${esc(c.numero)}${!c.disponible && c.id !== a.cono_id ? ' · en uso' : ''}</option>`).join('')}</select></div>
+      <p class="hint">${icon('info')} Solo cambia el número de cono; la cantidad y el inventario no se tocan.${reciente ? ' Para hoy y ayer solo aparecen conos libres.' : ''}</p>`,
+    onSubmit: async ({ form }) => {
+      const { error: e } = await sb.rpc('cambiar_cono_traz', { p_asignacion_id: id, p_cono_id: form.cono.value || null });
+      if (e) throw e;
+      return true;
+    },
+  });
+  if (ok) { invalidarCatalogos(); toast('Cono actualizado.', 'success'); await recargar(); }
 }
 
 async function editarAsignacion(id) {
@@ -272,6 +297,7 @@ export default {
         if (b?.dataset.generar) { b.disabled = true; await generar(b.dataset.generar); return; }
         if (b?.dataset.pdf) { b.disabled = true; await pdf(b.dataset.pdf); b.disabled = false; return; }
         if (b?.dataset.edasig) { await editarAsignacion(b.dataset.edasig); return; }
+        if (b?.dataset.cono) { await cambiarCono(b.dataset.cono); return; }
         if (b?.dataset.addlote) { await agregarLote(b.dataset.addlote, b.dataset.mp); return; }
         if (b?.dataset.delasig) {
           if (!await confirmDialog({ title: 'Quitar lote de la propuesta', message: 'El insumo vuelve a quedar como faltante y, si tenía cono, se libera.', confirmText: 'Quitar', danger: true })) return;

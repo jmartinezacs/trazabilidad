@@ -89,12 +89,12 @@ async function cargar() {
       sb.from('planes_traz').select('id, receta_id, batches_planeados, estatus_abastecimiento').eq('fecha', hoy).order('created_at'),
       sb.from('planes_traz').select('id', { count: 'exact', head: true }).eq('estatus_abastecimiento', 'Incompleto'),
       // Cárnicos surtidos para los planes de hoy (para el corte pendiente)
-      sb.from('asignaciones_traz').select('id, materia_prima_id, cantidad_asignada, estatus, plan:planes_traz!inner(fecha)').eq('plan.fecha', hoy).not('estatus', 'in', '("Borrador","Cancelado")'),
+      sb.from('asignaciones_traz').select('id, materia_prima_id, cantidad_asignada, estatus, cono_id, plan:planes_traz!inner(fecha)').eq('plan.fecha', hoy).not('estatus', 'in', '("Borrador","Cancelado")'),
       // La Ciudad de México no tiene horario de verano: el día empieza a las 00:00 -06:00
       sb.from('movimientos_traz').select('lote_id, cantidad').eq('tipo', 'salida').gte('fecha', `${hoy}T00:00:00-06:00`),
     ]);
     [planes, incomp, pend, salidas].forEach((r) => { if (r.error) throw r.error; });
-    const carnHoy = (pend.data || []).filter((a) => cat.materia(a.materia_prima_id)?.carnico && a.estatus !== 'Borrador' && a.estatus !== 'Cancelado');
+    const carnHoy = (pend.data || []).filter((a) => cat.materia(a.materia_prima_id)?.carnico && a.cono_id && a.estatus !== 'Borrador' && a.estatus !== 'Cancelado');
     let cortado = 0;
     if (carnHoy.length) { const { data: cs, error: ec } = await sb.from('cortes_traz').select('cantidad').in('asignacion_id', carnHoy.map((a) => a.id)); if (ec) throw ec; cortado = (cs || []).reduce((s, c) => s + Number(c.cantidad), 0); }
     if (t !== token || !root) return;

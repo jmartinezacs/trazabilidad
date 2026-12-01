@@ -75,7 +75,7 @@ async function cargar() {
       return q;
     }, 5000);
     if (t !== token || !root) return;
-    filas = data.filter((a) => carnicos.has(a.materia_prima_id) && a.estatus !== 'Borrador' && a.estatus !== 'Cancelado');
+    filas = data.filter((a) => carnicos.has(a.materia_prima_id) && a.cono_id && a.estatus !== 'Borrador' && a.estatus !== 'Cancelado');
     cortes = new Map();
     const ids = filas.map((a) => a.id);
     for (let i = 0; i < ids.length; i += 200) {
