@@ -1,67 +1,53 @@
 // =====================================================================
-// Asignaciones: qué lote se asignó a qué rango de batches, con su cono y la
-// confirmación del supervisor. El supervisor confirma batch por batch
-// (alcanzó / faltó); la diferencia regresa al lote como reingreso y el FIFO
-// busca el faltante en el siguiente lote.
+// Asignaciones (2.4.0): vista teórica de lo surtido. Por cada plan de
+// producción, qué lote (y cono, si aplica) cubre qué batches según la
+// receta: teórica contra abastecida. Ya no lleva confirmación del
+// supervisor; lo real de los cárnicos se registra en Corte de cárnicos.
 // =====================================================================
 import {
-  sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, getCatalogos, invalidarLotes, fetchAll, fmtDate, fmtCant, esSupervisor,
-  filtrosSesion, debounce, puntoReceta, estatusPill, chipLote, chipEtiqueta, textoBatches, todayISO, personaId, unidad, emoji,
+  sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, getCatalogos, fetchAll, fmtDate, fmtCant, fmtNum,
+  filtrosSesion, debounce, puntoReceta, chipLote, chipEtiqueta, textoBatches, todayISO, estatusPill,
 } from '../core.js';
-import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado, seccionarPorFecha, htmlSecciones } from '../ui.js';
+import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, seccionarPorFecha, htmlSecciones } from '../ui.js';
 
-const ESTATUS = ['Pendiente', 'Confirmado', 'Con discrepancia', 'No verificada', 'Cancelado'];
 let root = null, token = 0, asigs = [], cat = null, fechas = null, abiertos = new Set();
-const est = () => filtrosSesion.get('as.est') || '';
 const requerida = (a) => Number((cat.receta(a.plan?.receta_id)?.detalle || []).find((d) => d.materia_prima_id === a.materia_prima_id)?.cantidad_requerida || 0);
+const conoTxt = (a) => { const n = a.cono_id ? cat.cono(a.cono_id)?.numero : null; return n ? `<span class="tz-chip blue">${esc(n)}</span>` : '<span class="cell-sub">No aplica</span>'; };
 
-function linea(a) {
-  const r = cat.receta(a.plan?.receta_id), u = cat.materia(a.materia_prima_id)?.unidad_medida;
-  const teorico = (a.batch_fin - a.batch_inicio + 1) * requerida(a), colchon = Math.max(0, Number(a.cantidad_asignada) - teorico);
-  const cono = a.cono_id ? cat.cono(a.cono_id)?.numero : null;
-  const puede = esSupervisor() && (a.estatus === 'Pendiente' || a.estatus === 'No verificada');
-  return `<div class="tz-lote">
-    <span><small>Receta</small><span class="tz-inline">${puntoReceta(r?.color)}${esc(r?.nombre_producto || "—")}</span></span>
-    <span><small>Lote interno</small>${chipLote(a.lote?.lote_interno)}</span>
-    <span><small>Lote proveedor</small>${chipLote(a.lote?.lote_proveedor, 'gray')}</span>
-    ${a.lote?.color_etiqueta ? `<span><small>Etiqueta</small>${chipEtiqueta(a.lote.color_etiqueta)}</span>` : ''}
-    <span><small>Cono</small>${cono ? `<span class="tz-chip blue">${esc(cono)}</span>` : '<span class="cell-sub">—</span>'}</span>
-    <span><small>Batches</small><span class="tz-chip orange">${textoBatches(a.batch_inicio, a.batch_fin)}</span></span>
-    <span><small>Teórica</small>${fmtCant(teorico, u)}</span>
-    <span><small>Abastecida</small><b>${fmtCant(a.cantidad_asignada, u)}</b></span>
-    ${colchon > 0.001 ? `<span><small>Colchón adicional</small><span class="tz-chip orange">+${fmtCant(colchon, u)}</span></span>` : ''}
-    <span><small>Confirmado</small>${a.cantidad_confirmada !== null ? `<span class="tz-chip green">${fmtCant(a.cantidad_confirmada, u)}</span>` : '<span class="cell-sub">—</span>'}</span>
-    <span><small>Estatus</small>${estatusPill(a.estatus)}</span>
-    <span><small>Confirmó</small>${a.confirmado_por ? personaId(a.confirmado_por, cat) : '<span class="cell-sub">—</span>'}</span>
-    ${puede ? `<span class="tz-lote-acc"><button type="button" class="btn sm s-green" data-confirmar="${a.id}">${icon('check')} Confirmar</button></span>` : ''}
-  </div>`;
-}
-
-function grupoFecha([fecha, lista]) {
-  const porMp = new Map();
-  lista.forEach((a) => { if (!porMp.has(a.materia_prima_id)) porMp.set(a.materia_prima_id, []); porMp.get(a.materia_prima_id).push(a); });
-  const abierto = abiertos.has(fecha);
-  return `<article class="tz-grupo tz-plegable ${abierto ? 'abierto' : ''}"><header class="tz-grupo-h oscuro" data-toggle="${fecha}"><span class="tz-fecha">${fmtDate(fecha)}</span>
-      <b class="tz-grupo-t">${fecha === todayISO() ? 'Hoy · ' : ''}${lista.length} ${lista.length === 1 ? 'asignación' : 'asignaciones'} · ${porMp.size} ${porMp.size === 1 ? 'insumo' : 'insumos'}</b>
-      ${lista.some((a) => a.estatus === 'Pendiente') ? `<span class="pill warn">${lista.filter((a) => a.estatus === 'Pendiente').length} por confirmar</span>` : ''}<span class="tz-chev">${icon('chevron-down')}</span></header>
-    <div class="tz-grupo-b">${[...porMp.entries()].sort((a, b) => (cat.materia(a[0])?.nombre || '').localeCompare(cat.materia(b[0])?.nombre || '')).map(([mp, l]) => {
-      const pend = l.some((a) => a.estatus === 'Pendiente' || a.estatus === 'No verificada');
-      return `<div class="tz-insumo ${pend ? 'falta' : 'ok'}"><div class="tz-insumo-h"><b>${esc(cat.materia(mp)?.nombre || '—')}</b><span class="tz-chip ${pend ? 'orange' : 'green'}">${l.length} ${l.length === 1 ? 'lote' : 'lotes'}</span></div>
-        <div class="tz-lotes">${l.sort((a, b) => a.batch_inicio - b.batch_inicio).map(linea).join('')}</div></div>`;
-    }).join('')}</div></article>`;
+function tablaPlan(plan, lista) {
+  const r = cat.receta(plan.receta_id), abierto = abiertos.has(plan.id);
+  const filas = lista.slice().sort((a, b) => (cat.materia(a.materia_prima_id)?.nombre || '').localeCompare(cat.materia(b.materia_prima_id)?.nombre || '') || a.batch_inicio - b.batch_inicio);
+  const insumos = new Set(lista.map((a) => a.materia_prima_id)).size;
+  return `<article class="tz-grupo tz-plegable ${abierto ? 'abierto' : ''}"><header class="tz-grupo-h oscuro" data-toggle="${plan.id}">
+      <span class="tz-fecha">${fmtDate(plan.fecha)}</span>
+      <b class="tz-grupo-t">${puntoReceta(r?.color)}${esc(r?.nombre_producto || '—')} · ${fmtNum(plan.batches_planeados)} batches</b>
+      <span class="tz-chip gray">${insumos} ${insumos === 1 ? 'insumo' : 'insumos'} · ${lista.length} ${lista.length === 1 ? 'lote' : 'lotes'}</span>
+      ${estatusPill(plan.estatus_abastecimiento)}<span class="tz-chev">${icon('chevron-down')}</span></header>
+    <div class="tz-grupo-b"><div class="table-wrap responsive"><table class="table tz-asig"><thead><tr>
+      <th>Materia prima</th><th>Lote interno</th><th>Lote proveedor</th><th>Etiqueta</th><th>Cono</th><th>Batches</th><th>Teórica</th><th>Abastecida</th></tr></thead><tbody>
+      ${filas.map((a) => {
+        const u = cat.materia(a.materia_prima_id)?.unidad_medida, teorica = (a.batch_fin - a.batch_inicio + 1) * requerida(a), dif = Number(a.cantidad_asignada) - teorica;
+        return `<tr><td data-label="Materia prima"><div class="td-in"><b>${esc(cat.materia(a.materia_prima_id)?.nombre || '—')}</b></div></td>
+          <td data-label="Lote interno"><div class="td-in">${chipLote(a.lote?.lote_interno)}</div></td>
+          <td data-label="Lote proveedor"><div class="td-in">${chipLote(a.lote?.lote_proveedor, 'gray')}</div></td>
+          <td data-label="Etiqueta"><div class="td-in">${chipEtiqueta(a.lote?.color_etiqueta)}</div></td>
+          <td data-label="Cono"><div class="td-in">${conoTxt(a)}</div></td>
+          <td data-label="Batches"><div class="td-in"><span class="tz-chip orange">${textoBatches(a.batch_inicio, a.batch_fin)}</span></div></td>
+          <td data-label="Teórica"><div class="td-in">${fmtCant(teorica, u)}</div></td>
+          <td data-label="Abastecida"><div class="td-in"><b>${fmtCant(a.cantidad_asignada, u)}</b>${Math.abs(dif) > 0.009 ? ` <small class="tz-dif ${dif > 0 ? 'mas' : 'menos'}">${dif > 0 ? '+' : '−'}${fmtCant(Math.abs(dif), u)}</small>` : ''}</div></td></tr>`;
+      }).join('')}</tbody></table></div></div></article>`;
 }
 
 function pintar() {
   const body = root?.querySelector('#as-body');
   if (!body) return;
   const q = root.querySelector('#as-q').value;
-  const conteo = Object.fromEntries(ESTATUS.map((e) => [e, asigs.filter((a) => a.estatus === e).length]));
-  root.querySelector('#as-chips').innerHTML = chipsEstado(ESTATUS, conteo, est());
-  const lista = asigs.filter((a) => (!est() || a.estatus === est()) && (!q || coincide(q, cat.receta(a.plan?.receta_id)?.nombre_producto, cat.materia(a.materia_prima_id)?.nombre, a.lote?.lote_interno, a.lote?.lote_proveedor)));
-  if (!lista.length) { body.innerHTML = emptyState({ ico: 'inbox', title: asigs.length ? 'Nada coincide con la búsqueda' : 'No hay asignaciones en este rango de fechas' }); refreshIcons(); return; }
-  const porFecha = new Map();
-  lista.forEach((a) => { const f = a.plan?.fecha || ''; if (!porFecha.has(f)) porFecha.set(f, []); porFecha.get(f).push(a); });
-  body.innerHTML = htmlSecciones(seccionarPorFecha([...porFecha.entries()], (x) => x[0]), grupoFecha);
+  const lista = asigs.filter((a) => !q || coincide(q, cat.receta(a.plan?.receta_id)?.nombre_producto, cat.materia(a.materia_prima_id)?.nombre, a.lote?.lote_interno, a.lote?.lote_proveedor, a.cono_id ? cat.cono(a.cono_id)?.numero : ''));
+  if (!lista.length) { body.innerHTML = emptyState({ ico: 'inbox', title: asigs.length ? 'Nada coincide con la búsqueda' : 'No hay material surtido en este rango de fechas' }); refreshIcons(); return; }
+  const planes = new Map();
+  lista.forEach((a) => { if (!planes.has(a.plan.id)) planes.set(a.plan.id, { plan: a.plan, lista: [] }); planes.get(a.plan.id).lista.push(a); });
+  const grupos = [...planes.values()].sort((x, y) => y.plan.fecha.localeCompare(x.plan.fecha));
+  body.innerHTML = htmlSecciones(seccionarPorFecha(grupos, (g) => g.plan.fecha), (g) => tablaPlan(g.plan, g.lista));
   refreshIcons();
 }
 
@@ -71,99 +57,42 @@ async function cargar() {
   filtrosSesion.set('as.fechas', [desde, hasta]);
   try {
     cat = await getCatalogos();
+    // Solo lo surtido: Almacén ya confirmó la salida (no propuestas en Borrador ni canceladas)
     const data = await fetchAll(() => {
-      let q = sb.from('asignaciones_traz').select('id, materia_prima_id, lote_id, batch_inicio, batch_fin, cantidad_asignada, cantidad_confirmada, cono_verificado, estatus, cono_id, confirmado_por, created_at, lote:lotes_traz(lote_proveedor, lote_interno, color_etiqueta), plan:planes_traz!inner(id, fecha, receta_id, batches_planeados)')
-        .neq('estatus', 'Borrador').order('created_at', { ascending: false });
+      let q = sb.from('asignaciones_traz').select('id, materia_prima_id, lote_id, batch_inicio, batch_fin, cantidad_asignada, estatus, cono_id, lote:lotes_traz(lote_proveedor, lote_interno, color_etiqueta), plan:planes_traz!inner(id, fecha, receta_id, batches_planeados, estatus_abastecimiento)')
+        .not('estatus', 'in', '("Borrador","Cancelado")').order('created_at', { ascending: false });
       if (desde) q = q.gte('plan.fecha', desde);
       if (hasta) q = q.lte('plan.fecha', hasta);
       return q;
     }, 5000);
     if (t !== token || !root) return;
-    asigs = data;
+    asigs = data.filter((a) => a.estatus !== 'Borrador' && a.estatus !== 'Cancelado');
     pintar();
   } catch (err) { if (root) { root.querySelector('#as-body').innerHTML = errorState(err); refreshIcons(); } }
 }
 
-// ---------- Confirmación del supervisor ----------
-function confirmar(a) {
-  const mp = cat.materia(a.materia_prima_id), u = mp?.unidad_medida, r = cat.receta(a.plan?.receta_id);
-  const req = requerida(a), n = a.batch_fin - a.batch_inicio + 1, asignado = Number(a.cantidad_asignada);
-  const colchon = asignado > n * req + 0.001;
-  // Con colchón, la teórica se reparte pareja (nunca se muestra el colchón como receta); sin él, el último batch puede quedar parcial
-  const teoricas = Array.from({ length: n }, (_, i) => (colchon ? req : (i === n - 1 ? asignado - (n - 1) * req : req)));
-  const cono = a.cono_id ? cat.cono(a.cono_id)?.numero : null;
-  const leer = (row) => {
-    const t = Number(row.dataset.t), v = row.querySelector('[data-real]').value;
-    if (row.querySelector('[data-ok]').checked) return t;
-    if (row.dataset.modo === 'falto') { const f = v === '' ? t : Number(v); return Number.isNaN(f) || f < 0 ? null : Math.max(0, t - f); }
-    const x = v === '' ? 0 : Number(v); return Number.isNaN(x) || x < 0 ? null : x;
-  };
-  return openModal({
-    title: 'Confirmar asignación', subtitle: `${r?.nombre_producto || '—'} · ${fmtDate(a.plan?.fecha)} · ${mp?.nombre || ''}`, size: 'lg', submitText: 'Confirmar', confirmDiscard: false,
-    body: `<div class="tz-info">Lote interno: ${chipLote(a.lote?.lote_interno)} · Lote proveedor: ${chipLote(a.lote?.lote_proveedor, 'gray')}<br>
-        Cono asignado: ${cono ? `<span class="tz-chip blue">${esc(cono)}</span>` : 'ninguno'} · Cantidad abastecida: <b>${fmtCant(asignado, u)}</b>
-        ${colchon ? `<br><span class="tz-aviso">${icon('alert-triangle')} Incluye colchón extra de Almacén; la teórica de cada batch sigue siendo la de la receta.</span>` : ''}</div>
-      <h4 class="u-sec">${emoji('paquete', 'sm')} Batches de este lote</h4>
-      <p class="hint">Desmarca el batch que no alcanzó y escribe lo usado; lo que falte se busca solo en otro lote.</p>
-      <div class="tz-batches">${teoricas.map((t, i) => `<div class="tz-batch" data-t="${t}" data-modo="alcanzo">
-        <span class="tz-batch-n">${a.batch_inicio + i}</span><label class="opt-check"><input type="checkbox" data-ok checked><span class="mc-box">${icon('check')}</span><span>Batch ${a.batch_inicio + i}</span></label>
-        <span class="tz-batch-t">Teórica: ${fmtCant(t, u)}</span>
-        <span class="seg tz-modo hidden"><button type="button" class="active" data-modo="alcanzo">Alcanzó</button><button type="button" data-modo="falto">Faltó</button></span>
-        <input type="number" class="hidden" data-real min="0" step="0.01" inputmode="decimal" placeholder="0 si no se usó nada" aria-label="Cantidad del batch ${a.batch_inicio + i} (${esc(unidad(u))})"></div>`).join('')}</div>
-      <div class="tz-vivo" data-vivo></div>
-      <h4 class="u-sec">${emoji('k_cono', 'sm')} Cono</h4>
-      <label class="switch-row"><span><b>El cono físico coincide con el que muestra el sistema</b><br><small class="hint">Si no coincide, queda «Con discrepancia».</small></span><input type="checkbox" name="cono" checked></label>`,
-    onOpen: ({ wrap }) => {
-      const vivo = wrap.querySelector('[data-vivo]');
-      const resumen = () => {
-        const total = [...wrap.querySelectorAll('.tz-batch')].reduce((s, row) => s + (leer(row) ?? 0), 0);
-        const completo = total >= asignado - 0.001;
-        vivo.className = `tz-vivo ${completo ? 'ok' : 'falta'}`;
-        vivo.textContent = completo ? `✓ Vas a confirmar el total abastecido: ${fmtCant(total, u)}` : `Vas a confirmar ${fmtCant(total, u)} de ${fmtCant(asignado, u)}; la diferencia se reabastece sola del siguiente lote.`;
-      };
-      wrap.querySelectorAll('.tz-batch').forEach((row) => {
-        const chk = row.querySelector('[data-ok]'), real = row.querySelector('[data-real]'), modo = row.querySelector('.tz-modo');
-        chk.addEventListener('change', () => { row.classList.toggle('off', !chk.checked); real.classList.toggle('hidden', chk.checked); modo.classList.toggle('hidden', chk.checked); if (!chk.checked) real.focus(); resumen(); });
-        modo.addEventListener('click', (e) => { const b = e.target.closest('[data-modo]'); if (!b) return; row.dataset.modo = b.dataset.modo; modo.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b)); real.placeholder = b.dataset.modo === 'falto' ? '¿Cuánto faltó?' : '0 si no se usó nada'; resumen(); });
-        real.addEventListener('input', resumen);
-      });
-      resumen();
-    },
-    onSubmit: async ({ form, setError }) => {
-      const vals = [...form.querySelectorAll('.tz-batch')].map(leer);
-      if (vals.some((v) => v === null)) { setError('La cantidad no puede ser negativa.'); return false; }
-      const total = Math.round(vals.reduce((s, v) => s + v, 0) * 1000) / 1000;
-      const { error } = await sb.rpc('confirmar_asignacion_traz', { p_asignacion_id: a.id, p_cantidad: total, p_cono_verificado: form.cono.checked });
-      if (error) throw error;
-      invalidarLotes();
-      toast(total >= asignado - 0.001 && form.cono.checked ? 'Asignación confirmada.' : 'Asignación confirmada con discrepancia; el faltante se reabastece solo.', 'success', 6000);
-      return true;
-    },
-  });
-}
-
 export default {
   async render(el) {
-    root = el; abiertos = new Set([todayISO()]);
+    root = el; abiertos = new Set();
     const rango = filtrosSesion.get('as.fechas') || rangoPorDefecto(7, 2);
-    el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Asignaciones', texto: 'Qué lote se usó en cada batch, con su cono y su confirmación.' })}
-      <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="as-q" type="search" placeholder="Buscar receta, materia prima o lote" autocomplete="off"></div>${filtroFechas('as', rango)}</div><div id="as-chips"></div></div>
+    el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Asignaciones', texto: 'Con lo surtido y el plan: qué lote y cono alcanza para qué batches.' })}
+      <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="as-q" type="search" placeholder="Buscar receta, materia prima, lote o cono" autocomplete="off"></div>${filtroFechas('as', rango)}</div>
+        <p class="hint tz-nota">${icon('info')} Es teórico: reparte lo surtido entre los batches según la receta. Lo real de los cárnicos se registra en <a href="#/corte">Corte de cárnicos</a>.</p></div>
       <div id="as-body"><div class="skeleton" style="height:320px"></div></div>`;
     refreshIcons();
     fechas = montarFechas(el, 'as', () => cargar());
     el.querySelector('#as-q').addEventListener('input', debounce(pintar, 200));
     el.addEventListener('click', async (e) => {
       try {
-        const ch = e.target.closest('[data-est]');
-        if (ch) { filtrosSesion.set('as.est', ch.dataset.est); pintar(); return; }
         if (e.target.closest('[data-action="retry"]')) { await cargar(); return; }
-        const c = e.target.closest('[data-confirmar]');
-        if (c) { const a = asigs.find((x) => x.id === c.dataset.confirmar); if (a && await confirmar(a)) await cargar(); return; }
         const tg = e.target.closest('[data-toggle]');
         if (tg) { const id = tg.dataset.toggle; abiertos.has(id) ? abiertos.delete(id) : abiertos.add(id); tg.parentElement.classList.toggle('abierto', abiertos.has(id)); }
       } catch (err) { toast(errMsg(err), 'error', 8000); }
     });
     await cargar();
+    // Los planes de hoy abiertos por defecto
+    asigs.filter((a) => a.plan.fecha === todayISO()).forEach((a) => abiertos.add(a.plan.id));
+    pintar();
   },
   actualizar() { return cargar(); },
   destroy() { token++; root = null; },

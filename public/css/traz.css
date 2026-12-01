@@ -1963,3 +1963,41 @@ body.menu-open .fab-velo { display: none; }
 
 /* 2.3.0 · Plan «Completo con excepción»: sus insumos con diferencia no se marcan como alerta */
 .tz-subt.exc { color: #0D9488; }
+
+/* =====================================================================
+   Trazabilidad 2.4.0 · Asignaciones teóricas y Corte de cárnicos
+   ===================================================================== */
+.tz-nota { margin: 10px 2px 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tz-nota svg { width: 15px; height: 15px; color: var(--orange); }
+.tz-nota .emoji { width: 20px; height: 20px; }
+.tz-dif { display: inline-block; margin-left: 6px; font-weight: 800; font-size: 11.5px; padding: 1px 6px; border-radius: 999px; }
+.tz-dif.mas { color: #B45309; background: color-mix(in srgb, #D97706 14%, transparent); }
+.tz-dif.menos { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.tz-grupo-b > .table-wrap { margin: 0; }
+
+.tz-conos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; padding: 4px; }
+.tz-cono { --cc: #B91C1C; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border-radius: 18px; background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--cc) 20%, var(--line)); box-shadow: var(--shadow); }
+.tz-cono.lleno { --cc: #278719; }
+.tz-cono-h { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tz-cono-n { flex: 0 0 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff;
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .35), transparent 50%), linear-gradient(160deg, #F97316, #C2410C); box-shadow: 0 8px 16px -8px rgba(194, 65, 12, .7); }
+.tz-cono-n.sin { background: var(--soft); color: var(--muted); box-shadow: none; border: 1px dashed var(--line); }
+.tz-cono-t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tz-cono-t b { font-size: 15px; }
+.tz-cono-t small { display: flex; flex-wrap: wrap; gap: 4px; }
+.tz-cono-cif { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.tz-cono-cif span { display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; border-radius: 12px; background: var(--soft); min-width: 0; }
+.tz-cono-cif small { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.tz-cono-cif b { font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tz-cono-cif b.ok { color: var(--ok); }
+.tz-cono-barra { height: 7px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.tz-cono-barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cc), color-mix(in srgb, var(--cc) 70%, #fff)); transition: width .4s; }
+.tz-cono-batches { display: flex; flex-wrap: wrap; gap: 6px; }
+.tz-bchip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; font-size: 12.5px;
+  background: color-mix(in srgb, var(--cc) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--cc) 22%, var(--line)); }
+.tz-bchip button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.tz-bchip button:hover { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.tz-bchip svg { width: 13px; height: 13px; }
+.tz-cono > .btn { align-self: flex-start; }
+@media (max-width: 720px) { .tz-conos { grid-template-columns: 1fr; padding: 0; } }

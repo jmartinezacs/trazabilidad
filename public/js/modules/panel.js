@@ -64,7 +64,7 @@ function pintar() {
     ${seccion('Indicadores', '')}
     <div class="grid grid-4 pn-kpis">
       ${kpiHTML({ tono: 'red', ilus: 'abastecimiento', label: 'Abasto incompleto', valor: fmtNum(d.incompletos), desc: 'Planes a los que les falta material', go: '#/abastecimiento' })}
-      ${kpiHTML({ tono: 'amber', ilus: 'supervision', label: 'Por confirmar', valor: fmtNum(d.porConfirmar), desc: 'Asignaciones en espera del supervisor', go: '#/asignaciones' })}
+      ${kpiHTML({ tono: 'amber', ilus: 'acond_carnicos', label: 'Corte pendiente', valor: fmtCant(d.cortePend, 'kg'), desc: 'Cárnicos surtidos hoy sin batch registrado', go: '#/corte', texto: true })}
       ${kpiHTML({ tono: 'teal', ilus: 'n_lotes', label: 'Lotes activos', valor: fmtNum(d.lotesActivos), desc: `${fmtNum(d.retenidos)} retenidos por calidad`, go: '#/inventario' })}
       ${kpiHTML({ tono: 'slate', ilus: 'k_stock', label: 'Sin inventario', valor: fmtNum(d.sinStock), desc: 'Materias primas en cero', go: '#/global' })}
     </div>
@@ -88,11 +88,15 @@ async function cargar() {
       getCatalogos(), getLotes(), cargarDisponible(),
       sb.from('planes_traz').select('id, receta_id, batches_planeados, estatus_abastecimiento').eq('fecha', hoy).order('created_at'),
       sb.from('planes_traz').select('id', { count: 'exact', head: true }).eq('estatus_abastecimiento', 'Incompleto'),
-      sb.from('asignaciones_traz').select('id', { count: 'exact', head: true }).eq('estatus', 'Pendiente'),
+      // Cárnicos surtidos para los planes de hoy (para el corte pendiente)
+      sb.from('asignaciones_traz').select('id, materia_prima_id, cantidad_asignada, estatus, plan:planes_traz!inner(fecha)').eq('plan.fecha', hoy).not('estatus', 'in', '("Borrador","Cancelado")'),
       // La Ciudad de México no tiene horario de verano: el día empieza a las 00:00 -06:00
       sb.from('movimientos_traz').select('lote_id, cantidad').eq('tipo', 'salida').gte('fecha', `${hoy}T00:00:00-06:00`),
     ]);
     [planes, incomp, pend, salidas].forEach((r) => { if (r.error) throw r.error; });
+    const carnHoy = (pend.data || []).filter((a) => cat.materia(a.materia_prima_id)?.carnico && a.estatus !== 'Borrador' && a.estatus !== 'Cancelado');
+    let cortado = 0;
+    if (carnHoy.length) { const { data: cs, error: ec } = await sb.from('cortes_traz').select('cantidad').in('asignacion_id', carnHoy.map((a) => a.id)); if (ec) throw ec; cortado = (cs || []).reduce((s, c) => s + Number(c.cantidad), 0); }
     if (t !== token || !root) return;
     const agg = new Map();
     disp.forEach((r) => { const c = agg.get(r.materia_prima_id) || { total: 0, lotes: 0 }; c.total += Number(r.disponible); if (Number(r.disponible) > 0) c.lotes += 1; agg.set(r.materia_prima_id, c); });
@@ -105,7 +109,7 @@ async function cargar() {
     const ab = new Map();
     salidas.data.forEach((m) => { const l = lotes.get(m.lote_id); if (!l) return; const a = ab.get(l.materia_prima_id) || { mp: cat.materia(l.materia_prima_id), cant: 0, lotes: new Set() }; a.cant += Number(m.cantidad); a.lotes.add(m.lote_id); ab.set(l.materia_prima_id, a); });
     datos = {
-      cat, global, sinStock: global.filter((g) => g.total <= 0).length, incompletos: incomp.count || 0, porConfirmar: pend.count || 0,
+      cat, global, sinStock: global.filter((g) => g.total <= 0).length, incompletos: incomp.count || 0, cortePend: Math.max(0, carnHoy.reduce((s, a) => s + Number(a.cantidad_asignada), 0) - cortado),
       planesHoy: planes.data, recepHoy: [...rec.values()], lotesHoy: [...rec.values()].reduce((s, r) => s + r.lotes.length, 0),
       abastoHoy: [...ab.values()].sort((a, b) => b.cant - a.cant),
       lotesActivos: activos.length, retenidos: activos.filter((r) => lotes.get(r.lote_id)?.retenido).length,

@@ -15,6 +15,7 @@ import recepciones from './modules/recepciones.js';
 import plan from './modules/plan.js';
 import abastecimiento from './modules/abastecimiento.js';
 import asignaciones from './modules/asignaciones.js';
+import corte from './modules/corte.js';
 import { mermas, reingresos } from './modules/ajustes.js';
 import conos from './modules/conos.js';
 import catalogos from './modules/catalogos.js';
@@ -33,6 +34,7 @@ const ROUTES = {
   recepciones:    { mod: recepciones,    ilus: 'recepcion', icon: 'truck', label: 'Recepciones', corto: 'Recepción', puede: TODOS, mobile: 2 },
   plan:           { mod: plan,           ilus: 'receta', icon: 'calendar-days', label: 'Plan de producción', corto: 'Plan', puede: TODOS, mobile: 3 },
   abastecimiento: { mod: abastecimiento, ilus: 'abastecimiento', icon: 'package-check', label: 'Abastecimiento', corto: 'Abasto', puede: TODOS },
+  corte:          { mod: corte,          ilus: 'acond_carnicos', icon: 'beef', label: 'Corte de cárnicos', corto: 'Corte', puede: TODOS },
   asignaciones:   { mod: asignaciones,   ilus: 'supervision', icon: 'clipboard-check', label: 'Asignaciones', puede: TODOS },
   mermas:         { mod: mermas,         ilus: 'k_stock', icon: 'trending-down', label: 'Mermas', puede: TODOS },
   reingresos:     { mod: reingresos,     ilus: 'almacenamiento', icon: 'undo-2', label: 'Reingresos', puede: TODOS },
@@ -58,7 +60,7 @@ function iniciarRealtime() {
     }, 800);
   };
   canal = sb.channel('traz-cambios');
-  ['planes_traz', 'asignaciones_traz', 'movimientos_traz', 'lotes_traz'].forEach((t) => canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, refrescar));
+  ['planes_traz', 'asignaciones_traz', 'movimientos_traz', 'lotes_traz', 'cortes_traz'].forEach((t) => canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, refrescar));
   canal.subscribe();
 }
 function detenerRealtime() { if (canal) { sb.removeChannel(canal); canal = null; } }
@@ -292,7 +294,7 @@ const A = {
   generar: { go: '#/abastecimiento?generar=1', l: 'Generar abastecimiento', ico: 'package-check', c: '#278719' },
   merma: { go: '#/mermas?nuevo=1', l: 'Nueva merma', ico: 'trending-down', c: '#DC2626' },
   reingreso: { go: '#/reingresos?nuevo=1', l: 'Nuevo reingreso', ico: 'undo-2', c: '#0D9488' },
-  confirmar: { go: '#/asignaciones', l: 'Confirmar asignaciones', ico: 'clipboard-check', c: '#D97706' },
+  verCorte: { go: '#/corte', l: 'Corte de cárnicos', ico: 'beef', c: '#B91C1C' },
   verGlobal: { go: '#/global', l: 'Inventario global', ico: 'warehouse', c: '#0D9488' },
   verAbasto: { go: '#/abastecimiento', l: 'Abastecimiento', ico: 'package-check', c: '#278719' },
   verPlan: { go: '#/plan', l: 'Plan de producción', ico: 'calendar-days', c: '#7C3AED' },
@@ -301,8 +303,8 @@ const A = {
 };
 const ACCESOS_ROL = {
   'Almacén': ['recepcion', 'plan', 'generar', 'merma', 'reingreso'],
-  Administrador: ['recepcion', 'verGlobal', 'verAbasto', 'verAsig', 'verBitacora'],
-  Supervisor: ['confirmar', 'verAbasto', 'verPlan', 'verGlobal'],
+  Administrador: ['recepcion', 'verGlobal', 'verAbasto', 'verCorte', 'verBitacora'],
+  Supervisor: ['verCorte', 'verAsig', 'verPlan', 'verGlobal'],
   Consulta: ['verGlobal', 'verPlan', 'verAbasto', 'verAsig'],
 };
 const accesos = () => (ACCESOS_ROL[state.profile?.rol] || []).map((k) => A[k]);

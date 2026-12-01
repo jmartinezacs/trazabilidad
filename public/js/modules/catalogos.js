@@ -38,9 +38,9 @@ function pintar() {
   }
   const esMp = t === 'materias';
   const lista = (esMp ? cat.materias : cat.proveedores).filter((x) => !q || coincide(q, x.nombre, x.codigo));
-  body.innerHTML = lista.length ? `<div class="table-wrap responsive"><table class="table"><thead><tr><th>Código</th><th class="izq">Nombre</th>${esMp ? '<th>Unidad de medida</th>' : ''}${alm ? '<th class="actions">Acciones</th>' : ''}</tr></thead><tbody>
+  body.innerHTML = lista.length ? `<div class="table-wrap responsive"><table class="table"><thead><tr><th>Código</th><th class="izq">Nombre</th>${esMp ? '<th>Unidad de medida</th><th>Tipo</th>' : ''}${alm ? '<th class="actions">Acciones</th>' : ''}</tr></thead><tbody>
     ${lista.map((x) => `<tr><td data-label="Código"><div class="td-in"><span class="tz-chip gray">${esc(x.codigo)}</span></div></td><td class="izq" data-label="Nombre"><div class="td-in"><b>${esc(x.nombre)}</b></div></td>
-      ${esMp ? `<td data-label="Unidad"><div class="td-in">${esc(unidad(x.unidad_medida))}</div></td>` : ''}
+      ${esMp ? `<td data-label="Unidad"><div class="td-in">${esc(unidad(x.unidad_medida))}</div></td><td data-label="Tipo"><div class="td-in">${x.carnico ? '<span class="tz-chip red">Cárnico</span>' : '<span class="cell-sub">—</span>'}</div></td>` : ''}
       ${alm ? `<td class="actions" data-label="Acciones"><div class="td-in"><button class="icon-btn" data-edit="${x.id}" title="Editar" aria-label="Editar">${icon('pencil')}</button></div></td>` : ''}</tr>`).join('')}</tbody></table></div>`
     : emptyState({ ico: 'search-x', title: q ? 'Nada coincide con la búsqueda' : 'Catálogo vacío' });
   refreshIcons();
@@ -64,11 +64,13 @@ function formularioCodigo(tipo, x = null) {
       <div class="field"><label for="cc-c">Código (3 letras, único) <span class="req">*</span></label><input id="cc-c" name="codigo" required minlength="3" maxlength="3" style="text-transform:uppercase" value="${esc(x?.codigo || '')}"></div>
       ${esMp ? `<div class="field"><label for="cc-u">Unidad de medida <span class="req">*</span></label><select id="cc-u" name="unidad" ${x ? 'disabled' : ''}>${UNIDADES.map((u) => `<option value="${u}" ${u === (x?.unidad_medida || 'kg') ? 'selected' : ''}>${unidad(u)}</option>`).join('')}</select>
         ${x ? '<p class="hint">La unidad no se cambia una vez creada, para proteger el historial.</p>' : ''}</div>` : ''}
+      ${esMp ? `<label class="switch-row"><span><b>Es cárnico</b><br><small class="hint">Aparece en Corte de cárnicos cuando se surte.</small></span><input type="checkbox" name="carnico" ${x?.carnico ? 'checked' : ''}></label>` : ''}
       <p class="hint">${icon('info')} Cambiar el código solo afecta a los lotes que se registren después.</p>`,
     onSubmit: async ({ form }) => {
       if (!checkForm(form)) return false;
       const datos = { nombre: form.nombre.value.trim(), codigo: form.codigo.value.trim().toUpperCase() };
       if (esMp && !x) datos.unidad_medida = form.unidad.value;
+      if (esMp) datos.carnico = form.carnico.checked;
       const { error } = x ? await sb.from(tabla).update(datos).eq('id', x.id) : await sb.from(tabla).insert(datos);
       if (error) throw error.code === '23505' ? new Error('Ese código o nombre ya existe.') : error;
       toast('Catálogo actualizado.', 'success');

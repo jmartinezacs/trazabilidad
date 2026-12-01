@@ -94,9 +94,9 @@ export const esSupervisor = () => state.profile?.rol === 'Supervisor';
 export const puedeRecibir = () => esAlmacen() || esAdmin();
 // Qué puede hacer cada rol, en palabras (Perfil y Usuarios)
 export const PERMISOS = {
-  Administrador: 'Consulta todo, registra recepciones y administra usuarios y bitácora',
-  'Almacén': 'Recepciones, plan de producción, abastecimiento, mermas, reingresos, conos y catálogos',
-  Supervisor: 'Confirma las asignaciones en producción y consulta todo',
+  Administrador: 'Consulta todo, registra recepciones y el corte de cárnicos y administra usuarios y bitácora',
+  'Almacén': 'Recepciones, plan de producción, abastecimiento, corte de cárnicos, mermas, reingresos, conos y catálogos',
+  Supervisor: 'Registra el corte de cárnicos y consulta todo',
   Consulta: 'Consulta inventario, planes y asignaciones',
 };
 export const permisosDe = (u) => PERMISOS[u?.rol] || PERMISOS.Consulta;

@@ -19,7 +19,8 @@
   ];
   const yo = usuarios.find((u) => u.rol === ROL);
   const materias = [['CRC', 'Carne de res', 'kg'], ['POL', 'Pollo', 'kg'], ['CHI', 'Chícharo', 'kg'], ['ZAN', 'Zanahoria', 'kg'], ['ARR', 'Arroz', 'kg'], ['ACE', 'Aceite', 'l']]
-    .map(([codigo, nombre, u], i) => ({ id: uid('m', i), codigo, nombre, unidad_medida: u }));
+    .map(([codigo, nombre, u], i) => ({ id: uid('m', i), codigo, nombre, unidad_medida: u, carnico: i < 2 }));
+  const cortes = [];
   const proveedores = [['BAC', 'Bachoco'], ['SUK', 'SuKarne'], ['VER', 'Verduras del Bajío']].map(([codigo, nombre], i) => ({ id: uid('p', i), codigo, nombre }));
   const recetas = [{ id: uid('r', 1), nombre_producto: 'Chicken Chase', color: '#E8622E' }, { id: uid('r', 2), nombre_producto: 'Meat Festival', color: '#7A2E9E' }];
   const detalle = [[1, 1, 12], [1, 2, 4], [1, 4, 2.5], [2, 0, 15], [2, 2, 3], [2, 4, 5]].map(([r, m, c], i) => ({ id: uid('d', i), receta_id: recetas[r - 1].id, materia_prima_id: materias[m].id, cantidad_requerida: c }));
@@ -59,7 +60,7 @@
   });
   const byId = (arr, id) => arr.find((x) => x.id === id);
   const TABLAS = {
-    usuarios_traz: () => usuarios, materias_traz: () => materias, proveedores_traz: () => proveedores, conos_traz: () => conos,
+    usuarios_traz: () => usuarios, materias_traz: () => materias, proveedores_traz: () => proveedores, conos_traz: () => conos, cortes_traz: () => cortes,
     recetas_traz: () => recetas.map((r) => ({ ...r, detalle: detalle.filter((d) => d.receta_id === r.id) })),
     recepciones_traz: () => recepciones.map((r) => ({ ...r, lotes: lotes.filter((l) => l.recepcion_id === r.id) })),
     lotes_traz: () => lotes.map((l) => ({ ...l, recepcion: byId(recepciones, l.recepcion_id) })),
@@ -96,10 +97,15 @@
     return q;
   }
   sb.from = (t) => consulta(t);
-  sb.rpc = (fn) => {
+  sb.rpc = function (fn) { return rpcSim.apply(null, arguments); };
+  const rpcSim = function (fn) {
     if (fn === 'perfil_traz') return Promise.resolve({ data: [yo], error: null });
     if (fn === 'estado_cuentas_traz') return Promise.resolve({ data: usuarios.map((u) => ({ id: u.id, tiene_cuenta: true, ultimo_acceso: new Date().toISOString() })), error: null });
     if (fn === 'fotos_precargadas_traz') return Promise.resolve({ data: [], error: null });
+    if (fn === 'registrar_corte_traz') { const p = arguments[1]; const a = asignaciones.find((x) => x.id === p.p_asignacion_id); const otros = cortes.filter((c) => c.asignacion_id === a.id && c.batch !== p.p_batch).reduce((s, c) => s + c.cantidad, 0);
+      if (otros + p.p_cantidad > a.cantidad_asignada + 0.0001) return Promise.resolve({ data: null, error: { message: `No alcanza: el cono/lote trae ${a.cantidad_asignada} Kg, ya se registraron ${otros} Kg.` } });
+      const ex = cortes.find((c) => c.asignacion_id === a.id && c.batch === p.p_batch); if (ex) ex.cantidad = p.p_cantidad; else cortes.push({ id: uid('ct', cortes.length + 1), asignacion_id: a.id, batch: p.p_batch, cantidad: p.p_cantidad }); return Promise.resolve({ data: null, error: null }); }
+    if (fn === 'eliminar_corte_traz') { const i = cortes.findIndex((c) => c.id === arguments[1].p_corte_id); if (i >= 0) cortes.splice(i, 1); return Promise.resolve({ data: null, error: null }); }
     console.info('[simulado] rpc', fn);
     return Promise.resolve({ data: null, error: null });
   };
