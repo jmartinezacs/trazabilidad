@@ -134,28 +134,41 @@ async function elegirPlan() {
   if (elegido) await generar(elegido);
 }
 
-async function opcionesConos(actual) {
-  const libres = cat.conos.filter((c) => c.activo && c.disponible);
-  const { data } = await sb.from('conos_traz').select('id, numero').eq('disponible', true).eq('activo', true);
-  const lista = (data || libres).sort((a, b) => a.numero.localeCompare(b.numero, undefined, { numeric: true }));
-  return `${actual ? `<option value="">${esc(actual)} (el que ya tiene)</option>` : '<option value="">Sin cono por ahora</option>'}${lista.map((c) => `<option value="${c.id}">${esc(c.numero)}</option>`).join('')}`;
+// Conos que puede usar un plan: activos y que ningún OTRO plan de ayer en adelante tenga en uso.
+// Un mismo cono puede llevar varios lotes del mismo plan (3.3.0): esos se marcan «ya en este plan».
+async function conosParaPlan(planId) {
+  const [{ data: cs, error: e1 }, { data: usos, error: e2 }] = await Promise.all([
+    sb.from('conos_traz').select('id, numero, disponible').eq('activo', true),
+    sb.from('asignaciones_traz').select('cono_id, plan_id, plan:planes_traz!inner(fecha)').not('cono_id', 'is', null).neq('estatus', 'Cancelado').gte('plan.fecha', addDays(todayISO(), -1)),
+  ]);
+  if (e1) throw e1;
+  if (e2) throw e2;
+  const planesDe = new Map();
+  (usos || []).forEach((u) => { if (!u.cono_id) return; if (!planesDe.has(u.cono_id)) planesDe.set(u.cono_id, new Set()); planesDe.get(u.cono_id).add(u.plan_id); });
+  return (cs || []).map((c) => {
+    const ps = planesDe.get(c.id) || new Set();
+    return { ...c, enEste: ps.has(planId), libre: [...ps].every((p) => p === planId) };
+  }).sort((x, y) => x.numero.localeCompare(y.numero, undefined, { numeric: true }));
+}
+
+async function opcionesConos(actualId, planId) {
+  const lista = (await conosParaPlan(planId)).filter((c) => c.libre || c.id === actualId);
+  return `<option value="">${actualId ? 'Sin cambio de cono' : 'Sin cono por ahora'}</option>${lista.map((c) => `<option value="${c.id}" ${c.id === actualId ? 'selected' : ''}>${esc(c.numero)}${c.id === actualId ? ' (el que ya tiene)' : c.enEste ? ' · ya en este plan' : ''}</option>`).join('')}`;
 }
 
 // Cambiar solo el cono de un lote ya surtido (también de días pasados). Para hoy y ayer solo se ofrecen conos libres.
 async function cambiarCono(id) {
-  const { data: a, error } = await sb.from('asignaciones_traz').select('id, cono_id, lote_id, materia_prima_id, batch_inicio, batch_fin, plan:planes_traz(fecha)').eq('id', id).single();
+  const { data: a, error } = await sb.from('asignaciones_traz').select('id, plan_id, cono_id, lote_id, materia_prima_id, batch_inicio, batch_fin, plan:planes_traz(fecha)').eq('id', id).single();
   if (error) throw error;
   const reciente = a.plan.fecha >= addDays(todayISO(), -1);
-  const { data: cs, error: e2 } = await sb.from('conos_traz').select('id, numero, disponible').eq('activo', true);
-  if (e2) throw e2;
-  const lista = (cs || []).filter((c) => !reciente || c.disponible || c.id === a.cono_id).sort((x, y) => x.numero.localeCompare(y.numero, undefined, { numeric: true }));
+  const lista = (await conosParaPlan(a.plan_id)).filter((c) => !reciente || c.libre || c.id === a.cono_id).map((c) => ({ ...c, disponible: !reciente || c.libre }));
   const mp = cat.materia(a.materia_prima_id), l = lotes.get(a.lote_id);
   const ok = await openModal({
     title: 'Cambiar cono', subtitle: `${mp?.nombre || '—'} · lote ${l?.lote_interno || '—'} · ${fmtDate(a.plan.fecha)}`, size: 'sm', submitText: 'Guardar',
     body: `<div class="field"><label for="cc-cono">Cono</label><select id="cc-cono" name="cono" data-buscar>
         <option value="" ${a.cono_id ? '' : 'selected'}>No aplica (sin cono)</option>
-        ${lista.map((c) => `<option value="${c.id}" ${c.id === a.cono_id ? 'selected' : ''}>${esc(c.numero)}${!c.disponible && c.id !== a.cono_id ? ' · en uso' : ''}</option>`).join('')}</select></div>
-      <p class="hint">${icon('info')} Solo cambia el número de cono; la cantidad y el inventario no se tocan.${reciente ? ' Para hoy y ayer solo aparecen conos libres.' : ''}</p>`,
+        ${lista.map((c) => `<option value="${c.id}" ${c.id === a.cono_id ? 'selected' : ''}>${esc(c.numero)}${c.id !== a.cono_id && c.enEste ? ' · ya en este plan' : ''}</option>`).join('')}</select></div>
+      <p class="hint">${icon('info')} Solo cambia el número de cono; la cantidad y el inventario no se tocan.${reciente ? ' Para hoy y ayer solo aparecen conos libres o que ya lleva este mismo plan: un cono puede llevar varios lotes.' : ''}</p>`,
     onSubmit: async ({ form }) => {
       const { error: e } = await sb.rpc('cambiar_cono_traz', { p_asignacion_id: id, p_cono_id: form.cono.value || null });
       if (e) throw e;
@@ -177,7 +190,7 @@ async function editarAsignacion(id) {
     body: `<div class="tz-info">Cantidad actual: <b>${fmtCant(a.cantidad_asignada, u)}</b><br>Máximo posible: <b>${fmtCant(tope, u)}</b> <small>(considerando otros abastecimientos pendientes de este mismo lote)</small></div>
       <div class="field"><label for="ea-c">Cantidad a abastecer (${esc(unidad(u))}) <span class="req">*</span></label><input id="ea-c" name="cant" type="number" min="0.01" step="0.01" max="${tope}" inputmode="decimal" required value="${a.cantidad_asignada}"></div>
       <p class="hint">Si subes de lo teórico, el supervisor lo verá marcado al confirmar.</p>
-      <div class="field"><label for="ea-cono">Cono</label><select id="ea-cono" name="cono" data-buscar>${await opcionesConos(a.cono_id ? cat.cono(a.cono_id)?.numero : null)}</select></div>`,
+      <div class="field"><label for="ea-cono">Cono</label><select id="ea-cono" name="cono" data-buscar>${await opcionesConos(a.cono_id, a.plan_id)}</select></div>`,
     onSubmit: async ({ form }) => {
       if (!checkForm(form)) return false;
       const { error: e } = await sb.rpc('editar_asignacion_traz', { p_asignacion_id: id, p_nueva_cantidad: Number(form.cant.value), p_nuevo_cono_id: form.cono.value || null });
@@ -200,7 +213,7 @@ async function agregarLote(planId, mpId) {
         ${opciones.map((r) => `<option value="${r.lote_id}">${esc(r.l.lote_interno || r.lote_id.slice(0, 8))} · ${fmtCant(r.disponible_real, u)} disp.${r.l.fecha_caducidad ? ` · cad. ${fmtDate(r.l.fecha_caducidad)}` : ''}</option>`).join('')}</select></div>
       <p class="hint">Solo lotes de esta materia prima, sin retener y con disponible.</p>
       <div class="field"><label for="al-c">Cantidad a abastecer (${esc(unidad(u))}) <span class="req">*</span></label><input id="al-c" name="cant" type="number" min="0.01" step="0.01" inputmode="decimal" required></div>
-      <div class="field"><label for="al-cono">Cono</label><select id="al-cono" name="cono" data-buscar>${await opcionesConos(null)}</select></div>`,
+      <div class="field"><label for="al-cono">Cono</label><select id="al-cono" name="cono" data-buscar>${await opcionesConos(null, planId)}</select></div>`,
     onSubmit: async ({ form }) => {
       if (!checkForm(form)) return false;
       const { error: e } = await sb.rpc('agregar_lote_abasto_traz', { p_plan_id: planId, p_materia_prima_id: mpId, p_lote_id: form.lote.value, p_cantidad: Number(form.cant.value), p_cono_id: form.cono.value || null });
