@@ -45,6 +45,8 @@ Mismas reglas que las demás apps (ver `CLAUDE.md` de Evaluación de proveedores
 - `cargar_traslado_traz(jsonb)` (solo service_role/postgres) vacía y recarga los datos desde el JSON exportado de la v1 conservando los `id`; ver `docs/02-traslado.md`.
 - No guardes correos de personas en el repositorio (los 13 usuarios se dieron de alta con `execute_sql` el 29-nov-2026). Tablas nuevas: `revoke all` a `anon, public` y `grant` explícito.
 
+- **Cono morado real (3.4.0, pedido del usuario el 2-dic-2026):** los conos físicos de Almacén son pirámides moradas con su número en calcomanía blanca. `public/iconos3d/cono_traz.webp` (foto de Gemini recortada por Antigravity, cara lisa sin número; fuente `dist/iconos3d/master/cono_traz.png` del paquete de ilustraciones) es la insignia de cada tarjeta de Corte de cárnicos (`.tz-cono-n` en `corte.js` y `traz.css`) y la app escribe encima el número del cono asignado (`data-largo` achica la letra con 3 o más caracteres; sin cono = cono gris con «—»). `k_cono_traz.webp` es la misma foto con un 10 fijo (compuesto con Arial Narrow Bold, script `cono10.py` del pedido), en el menú, Conos, «Conos de hoy» y Bitácora. Son nombres propios de Trazabilidad: `k_cono` (cono naranja de seguridad) sigue en las demás apps; el script de lotes de íconos no debe copiar `k_cono` sobre estos.
+
 ## Pruebas
 
 - Base: bloque `do` con usuarios de prueba (`prueba.*@petstable.mx`), `set local role authenticated`, `request.jwt.claims` por correo y `raise exception` final (probado el 29-nov-2026: lote interno, FIFO por caducidad, confirmar, confirmación con discrepancia y reabasto, permisos por rol, merma sin disponible, recepción y plan protegidos).

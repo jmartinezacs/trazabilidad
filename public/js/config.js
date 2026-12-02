@@ -7,5 +7,5 @@
 window.TRAZ_CONFIG = {
   SUPABASE_URL: "https://domumnsezocubigfqwry.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_CDb37asQiekme1SuDnIANw_csZ5ZNRh",
-  APP_VERSION: "3.3.0"
+  APP_VERSION: "3.4.0"
 };

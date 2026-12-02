@@ -38,7 +38,7 @@ const ROUTES = {
   asignaciones:   { mod: asignaciones,   ilus: 'supervision', icon: 'clipboard-check', label: 'Asignaciones', puede: TODOS },
   mermas:         { mod: mermas,         ilus: 'k_stock', icon: 'trending-down', label: 'Mermas', puede: TODOS },
   reingresos:     { mod: reingresos,     ilus: 'almacenamiento', icon: 'undo-2', label: 'Reingresos', puede: TODOS },
-  conos:          { mod: conos,          ilus: 'k_cono', icon: 'traffic-cone', label: 'Conos', puede: TODOS },
+  conos:          { mod: conos,          ilus: 'k_cono_traz', icon: 'traffic-cone', label: 'Conos', puede: TODOS },
   catalogos:      { mod: catalogos,      ilus: 'n_catalogos', icon: 'library', label: 'Catálogos', puede: TODOS },
   usuarios:       { mod: usuarios,       ilus: 'n_usuarios', icon: 'user-cog', label: 'Usuarios', puede: ADMIN },
   bitacora:       { mod: bitacora,       ilus: 'n_bitacora', icon: 'history', label: 'Bitácora', puede: ADMIN },
