@@ -182,7 +182,7 @@ export const ICONOS_3D = new Set([ // Paquete de imágenes realistas (v1, 115 im
   'proc_vegetales', 'produccion', 'proveedor', 'recepcion', 'receta', 'reloj', 'res', 'supervision', 'tableta', 
   'turno',
 ]);
-const ICO3D_VER = '19';
+const ICO3D_VER = '20';
 export function con3d(n) { return !!n && ICONOS_3D.has(n); }
 document.addEventListener('error', (e) => {
   const img = e.target;
