@@ -97,7 +97,7 @@ const GUIA = [
 ];
 
 // ---------------- Instalación (ilustraciones propias) ----------------
-const C = { navy: '#0B1E2D', navy2: '#1D4260', orange: '#278719', orangeSoft: '#D6EDCC', turq: '#0FA3A6', bg: '#F4F7FA', line: '#D5DEE6', muted: '#8A99A8', txt: '#1F2D3A', white: '#FFFFFF' };
+const C = { navy: '#0B1E2D', navy2: '#1D4260', orange: '#f58020', orangeSoft: '#FED7AA', turq: '#0FA3A6', bg: '#F4F7FA', line: '#D5DEE6', muted: '#8A99A8', txt: '#1F2D3A', white: '#FFFFFF' };
 const URL_APP = location.host || 'trazabilidad-petstable.vercel.app';
 const appIcon = () => document.querySelector('img.app-icon')?.src || '';
 

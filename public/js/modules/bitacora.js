@@ -4,7 +4,7 @@
 // Solo lectura: no se puede editar ni borrar. Consulta paginada en el servidor
 // con filtros por módulo, acción, fechas y texto.
 // =====================================================================
-import { sb, esc, icon, refreshIcons, emptyState, errorState, fmtDateTime, debounce, toCSV, descargar, todayISO, addDays, openModal, avatarHTML, getCatalogos, fmtNum, sanitizeSearch, emoji, animarCifras } from '../core.js';
+import { sb, esc, icon, refreshIcons, emptyState, errorState, fmtDateTime, debounce, toCSV, descargar, todayISO, addDays, openModal, avatarHTML, getCatalogos, fmtNum, sanitizeSearch, emoji, animarCifras, ICONO_SHEETS } from '../core.js';
 import { encabezado, resumenTiles } from '../ui.js';
 
 const TABLAS = { recepciones_traz: ['Recepción', 'recepcion'], lotes_traz: ['Lote', 'n_lotes'], planes_traz: ['Plan de producción', 'receta'], asignaciones_traz: ['Confirmación', 'supervision'],
@@ -154,7 +154,7 @@ function exportar() {
 export default {
   async render(el) {
     root = el; pagina = 1;
-    el.innerHTML = `${encabezado({ eyebrow: 'Auditoría', titulo: 'Bitácora', texto: 'Cada alta, cambio y acción: quién, qué y cuándo.', acciones: `<button class="btn secondary" data-csv>${icon('file-spreadsheet')} Exportar</button>` })}
+    el.innerHTML = `${encabezado({ eyebrow: 'Auditoría', titulo: 'Bitácora', texto: 'Cada alta, cambio y acción: quién, qué y cuándo.', acciones: `<button class="btn btn-sheets" data-csv>${ICONO_SHEETS} Exportar</button>` })}
       <div class="u-res" id="b-res">${'<div class="skeleton" style="height:76px"></div>'.repeat(4)}</div>
       <div class="card"><div class="toolbar bit-filtros">
         <div class="search">${icon('search')}<input type="search" id="b-q" placeholder="Buscar por persona o registro" aria-label="Buscar" autocomplete="off"></div>
