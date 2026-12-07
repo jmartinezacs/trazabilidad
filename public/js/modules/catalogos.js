@@ -22,7 +22,7 @@ function pintar() {
   const nuevo = root.querySelector('#ct-nuevo');
   nuevo.innerHTML = t === 'recetas' || alm ? `<button class="btn primary" data-nuevo>${icon('plus')} ${t === 'materias' ? 'Nueva materia prima' : t === 'proveedores' ? 'Nuevo proveedor' : 'Nueva receta'}</button>` : '';
   root.querySelector('#ct-res').innerHTML = resumenTiles([
-    { ilus: 'paquete', l: 'Materias primas', v: cat.materias.length, tono: 'green', nota: 'En el catálogo' },
+    { ilus: 'a_mp', l: 'Materias primas', v: cat.materias.length, tono: 'green', nota: 'En el catálogo' },
     { ilus: 'proveedor', l: 'Proveedores', v: cat.proveedores.length, tono: 'blue', nota: 'Surten las recepciones' },
     { ilus: 'receta', l: 'Recetas', v: cat.recetas.length, tono: 'gold', nota: 'Con su fórmula por batch' },
   ]);

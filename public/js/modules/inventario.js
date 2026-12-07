@@ -38,7 +38,7 @@ function pintar() {
     { ilus: 'n_lotes', l: 'Lotes con inventario', v: activos.length, tono: 'green', nota: 'Con disponible mayor a cero' },
     { ilus: 'paquete', l: 'Materias primas', v: new Set(activos.map((f) => f.materia_prima_id)).size, tono: 'teal', nota: 'Representadas en los lotes' },
     { ilus: 'k_atencion', l: 'Lotes retenidos', v: retenidos, tono: retenidos ? 'red' : 'slate', nota: 'Fuera del FIFO por calidad' },
-  ]) : resumenTiles([{ ilus: 'libro', l: 'Lotes agotados', v: agotados.length, tono: 'slate', nota: 'Con todo su historial' }]);
+  ]) : resumenTiles([{ ilus: 'stock_bajo', l: 'Lotes agotados', v: agotados.length, tono: 'slate', nota: 'Con todo su historial' }]);
   animarCifras(root.querySelector('#inv-res'));
   if (!lista.length) {
     body.innerHTML = emptyState({ ico: 'search-x', title: q ? 'Nada coincide con la búsqueda' : t === 'lote' ? 'Sin lotes con inventario disponible' : 'Todavía no hay lotes agotados' });

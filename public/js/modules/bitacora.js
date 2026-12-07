@@ -120,7 +120,7 @@ async function resumen() {
     { ilus: 'n_bitacora', l: 'Movimientos registrados', v: fmtNum(tot), tono: 'green', nota: 'Desde el inicio' },
     { ilus: 'reloj', l: 'Hoy', v: fmtNum(d1), tono: 'blue', nota: 'Movimientos del día' },
     { ilus: 'calendario', l: 'Últimos 7 días', v: fmtNum(d7), tono: 'violet', nota: 'Semana móvil' },
-    { ilus: 'k_disponibilidad', l: 'Últimos 30 días', v: fmtNum(d30), tono: 'gold', nota: 'Mes móvil' },
+    { ilus: 'k_dias', l: 'Últimos 30 días', v: fmtNum(d30), tono: 'gold', nota: 'Mes móvil' },
   ]);
   animarCifras(root.querySelector('#b-res'));
 }

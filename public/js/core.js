@@ -174,7 +174,7 @@ export const ICONOS_3D = new Set([ // Paquete de imágenes realistas (v1, 115 im
   'eq_contenedor', 'eq_cuter', 'eq_embutidora', 'eq_envasadora', 'eq_esclusa', 'eq_espumadora', 'eq_extractor',
   'eq_hidrolavadora', 'eq_lavadora', 'eq_marmita', 'eq_molino', 'eq_puerta', 'eq_rayosx', 'eq_refrigerador',
   'eq_secabotas', 'eq_tunel', 'fisicoquimicos', 'folio', 'gafete', 'huella', 'inactivo', 'k_area', 'k_atencion',
-  'k_cono', 'k_cono_traz', 'k_correo', 'k_disponibilidad', 'k_dispositivo', 'k_falla', 'k_faq', 'k_firma',
+  'k_cono', 'k_cono_traz', 'k_correo', 'k_dias', 'k_disponibilidad', 'k_dispositivo', 'k_falla', 'k_faq', 'k_firma',
   'k_fuera', 'k_mtbf', 'k_mttr', 'k_paro', 'k_pdf', 'k_stock', 'k_tecnico', 'k_vobo', 'lavado_vegetales',
   'libro', 'llave', 'luna', 'material_empaque', 'merma', 'microbiologia', 'monitor', 'n_alerta', 'n_avisos',
   'n_ayuda', 'n_bitacora', 'n_catalogos', 'n_correctivo', 'n_equipos', 'n_importar', 'n_insignias', 'n_lotes',
@@ -182,7 +182,7 @@ export const ICONOS_3D = new Set([ // Paquete de imágenes realistas (v1, 115 im
   'n_usuarios', 'paquete', 'pastilla', 'personas', 'proc_carnicos', 'proc_vegetales', 'produccion', 'proveedor',
   'recepcion', 'receta', 'reingreso', 'reloj', 'res', 'stock_bajo', 'supervision', 'tableta', 'turno',
 ]);
-const ICO3D_VER = '37';
+const ICO3D_VER = '38';
 export function con3d(n) { return !!n && ICONOS_3D.has(n); }
 document.addEventListener('error', (e) => {
   const img = e.target;
