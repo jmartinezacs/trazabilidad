@@ -8,7 +8,7 @@ import { sb, esc, icon, refreshIcons, emptyState, errorState, fmtDateTime, debou
 import { encabezado, resumenTiles } from '../ui.js';
 
 const TABLAS = { recepciones_traz: ['Recepción', 'recepcion'], lotes_traz: ['Lote', 'n_lotes'], planes_traz: ['Plan de producción', 'receta'], asignaciones_traz: ['Confirmación', 'supervision'],
-  mermas_traz: ['Merma', 'k_stock'], reingresos_traz: ['Reingreso', 'abastecimiento'], materias_traz: ['Materia prima', 'paquete'], proveedores_traz: ['Proveedor', 'proveedor'],
+  mermas_traz: ['Merma', 'merma'], reingresos_traz: ['Reingreso', 'reingreso'], materias_traz: ['Materia prima', 'paquete'], proveedores_traz: ['Proveedor', 'proveedor'],
   recetas_traz: ['Receta', 'receta'], conos_traz: ['Cono', 'k_cono_traz'], usuarios_traz: ['Usuario', 'n_usuarios'], importacion: ['Migración', 'libro'] };
 const ACC = { INSERT: ['Alta', 'ok', 'plus'], UPDATE: ['Cambio', 'info', 'pencil'], DELETE: ['Borrado', 'bad', 'trash-2'], IMPORT: ['Migración', 'orange', 'database'] };
 const CAMPOS = { nombre: 'nombre', correo: 'correo', puesto: 'puesto', area: 'área', rol: 'rol', activo: 'acceso', oculto: 'visibilidad', foto_url: 'foto', codigo: 'código',

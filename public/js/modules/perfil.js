@@ -61,7 +61,7 @@ export default {
           </form>
         </div>
         <div class="card">
-          <div class="card-head"><div class="pend-h">${emoji('turno')}<div><h3>Apariencia</h3><p>Se guarda en este dispositivo.</p></div></div></div>
+          <div class="card-head"><div class="pend-h">${emoji('apariencia')}<div><h3>Apariencia</h3><p>Se guarda en este dispositivo.</p></div></div></div>
           <div class="seg" role="radiogroup" aria-label="Tema">
             <button type="button" data-tema="light" class="${tema === 'light' ? 'active' : ''}">${icon('sun')} Claro</button>
             <button type="button" data-tema="dark" class="${tema === 'dark' ? 'active' : ''}">${icon('moon')} Oscuro</button>

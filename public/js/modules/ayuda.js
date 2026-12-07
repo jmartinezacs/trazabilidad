@@ -92,7 +92,7 @@ const GUIA = [
   { t: 'Asignaciones', sub: 'Lo surtido por batch', ilus: 'supervision', intro: 'Qué lote y cono cubre qué batches, teórico contra abastecido.', pasos: ['Elige el rango de fechas.', 'Abre el plan para ver cada lote con sus batches.'] },
   { t: 'Corte de cárnicos', sub: 'Lo real en planta', ilus: 'acond_carnicos', intro: 'Cuánto de cada cono se usó en cada batch.', pasos: ['Abre el plan del día.', 'En cada cono toca **Registrar batch**, elige el batch y escribe la cantidad.', 'El sistema no deja pasar de lo surtido en el cono.'] },
   { t: 'Inventario por lote', sub: 'Disponible y calidad', ilus: 'n_lotes', intro: 'Cada lote con disponible e Históricos de los agotados.', pasos: ['Busca por materia prima, lote o proveedor.', 'Almacén retiene o libera lotes por calidad.'] },
-  { t: 'Mermas y reingresos', sub: 'Ajustes de inventario', ilus: 'k_stock', intro: 'Pérdidas en el almacén y regresos de producción.', pasos: ['Toca **Nueva merma** o **Nuevo reingreso** (Almacén).', 'Elige materia prima, lote, cantidad, motivo y fecha.'] },
+  { t: 'Mermas y reingresos', sub: 'Ajustes de inventario', ilus: 'merma', intro: 'Pérdidas en el almacén y regresos de producción.', pasos: ['Toca **Nueva merma** o **Nuevo reingreso** (Almacén).', 'Elige materia prima, lote, cantidad, motivo y fecha.'] },
   { t: 'Catálogos y conos', sub: 'Datos base', ilus: 'n_catalogos', intro: 'Materias primas, proveedores, recetas y conos.', pasos: ['Almacén da de alta y edita materias primas, proveedores y conos.', 'Cualquier usuario crea y edita recetas.'] },
 ];
 
