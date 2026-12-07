@@ -11,7 +11,7 @@ import {
   sb, state, esc, icon, refreshIcons, toast, errMsg, openModal, confirmDialog, checkForm, emptyState, errorState, avatarHTML,
   fmtDateTime, fotoDe, prepararFoto, subirFoto, debounce, sanitizeSearch, invalidarCatalogos, ROLES, AREAS_USUARIO, emoji, permisosDe, ROL_ILUS, animarCifras, BASE,
 } from '../core.js';
-import { encabezado, norm, resumenTiles } from '../ui.js';
+import { encabezado, norm, resumenTiles, clicKpi } from '../ui.js';
 
 const URL_AVATARES = () => `${window.TRAZ_CONFIG.SUPABASE_URL}/storage/v1/object/public/avatares/`;
 const ROL_CLS = { Administrador: 'admin', 'Almacén': 'almacen', Supervisor: 'supervisor', Consulta: 'usuario' };
@@ -36,10 +36,10 @@ function pintar() {
     && (!q || `${u.nombre} ${u.correo} ${u.puesto} ${u.area}`.toLowerCase().includes(q)));
   const activos = usuarios.filter((u) => !u.oculto && u.activo);
   root.querySelector('#u-res').innerHTML = resumenTiles([
-    { ilus: 'personas', l: 'Usuarios activos', v: activos.length, tono: 'green', nota: `de ${usuarios.filter((u) => !u.oculto).length} registrados` },
-    { ilus: 'abastecimiento', l: 'Almacén', v: activos.filter((u) => u.rol === 'Almacén').length, tono: 'blue', nota: 'Operan el almacén' },
-    { ilus: 'supervision', l: 'Supervisores', v: activos.filter((u) => u.rol === 'Supervisor').length, tono: 'violet', nota: 'Confirman en producción' },
-    { ilus: 'llave', l: 'Administradores', v: activos.filter((u) => u.rol === 'Administrador').length, tono: 'gold', nota: 'Usuarios y bitácora' },
+    { ilus: 'personas', l: 'Usuarios activos', v: activos.length, tono: 'green', nota: `de ${usuarios.filter((u) => !u.oculto).length} registrados`, go: 'u-est:true|u-rol:|u-q:' },
+    { ilus: 'abastecimiento', l: 'Almacén', v: activos.filter((u) => u.rol === 'Almacén').length, tono: 'blue', nota: 'Operan el almacén', go: 'u-est:true|u-rol:Almacén|u-q:' },
+    { ilus: 'supervision', l: 'Supervisores', v: activos.filter((u) => u.rol === 'Supervisor').length, tono: 'violet', nota: 'Confirman en producción', go: 'u-est:true|u-rol:Supervisor|u-q:' },
+    { ilus: 'llave', l: 'Administradores', v: activos.filter((u) => u.rol === 'Administrador').length, tono: 'gold', nota: 'Usuarios y bitácora', go: 'u-est:true|u-rol:Administrador|u-q:' },
   ]);
   animarCifras(root.querySelector('#u-res'));
   if (!lista.length) { body.innerHTML = emptyState({ ico: 'users', title: est === 'baja' ? 'Nadie dado de baja' : 'Sin usuarios', text: est === 'baja' ? 'Las personas dadas de baja aparecerán aquí con su historial.' : 'No hay usuarios que coincidan. Usa «Nuevo usuario» para dar acceso.' }); refreshIcons(); return; }
@@ -173,6 +173,7 @@ async function restablecer(id) {
 }
 
 async function onClick(e) {
+  if (clicKpi(e, root, pintar)) return;
   if (e.target.closest('[data-u="nuevo"]')) { if (await formulario()) await cargar(); return; }
   if (e.target.closest('[data-action="retry"]')) { await cargar(); return; }
   const ed = e.target.closest('[data-edit], [data-alta]');
@@ -195,7 +196,7 @@ export default {
   async render(el) {
     root = el;
     el.innerHTML = `${encabezado({ eyebrow: 'Administración', titulo: 'Usuarios', texto: 'Quién tiene acceso y con qué rol, puesto y área.', acciones: `<button class="btn primary" data-u="nuevo">${icon('user-plus')} Nuevo usuario</button>` })}
-      <div class="u-res" id="u-res"></div>
+      <div class="pt-kpis" id="u-res"></div>
       <div class="card"><div class="toolbar">
         <div class="search">${icon('search')}<input id="u-q" type="search" placeholder="Buscar por nombre, correo o puesto" aria-label="Buscar usuario" autocomplete="off"></div>
         <label class="sr-only" for="u-rol">Rol</label><select id="u-rol"><option value="">Todos los roles</option>${ROLES.map((r) => `<option>${r}</option>`).join('')}</select>

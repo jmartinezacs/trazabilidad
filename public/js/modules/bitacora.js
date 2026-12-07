@@ -5,7 +5,7 @@
 // con filtros por módulo, acción, fechas y texto.
 // =====================================================================
 import { sb, esc, icon, refreshIcons, emptyState, errorState, fmtDateTime, debounce, toCSV, descargar, todayISO, addDays, openModal, avatarHTML, getCatalogos, fmtNum, sanitizeSearch, emoji, animarCifras, ICONO_SHEETS } from '../core.js';
-import { encabezado, resumenTiles } from '../ui.js';
+import { encabezado, resumenTiles, clicKpi } from '../ui.js';
 
 const TABLAS = { recepciones_traz: ['Recepción', 'recepcion'], lotes_traz: ['Lote', 'n_lotes'], planes_traz: ['Plan de producción', 'receta'], asignaciones_traz: ['Confirmación', 'supervision'],
   mermas_traz: ['Merma', 'merma'], reingresos_traz: ['Reingreso', 'reingreso'], materias_traz: ['Materia prima', 'paquete'], proveedores_traz: ['Proveedor', 'proveedor'],
@@ -117,10 +117,10 @@ async function resumen() {
   const [tot, d1, d7, d30] = await Promise.all([sb.from('bitacora_traz').select('id', { count: 'exact', head: true }).then((r) => r.count || 0), n(hoy), n(addDays(hoy, -6)), n(addDays(hoy, -29))]);
   if (!root) return;
   root.querySelector('#b-res').innerHTML = resumenTiles([
-    { ilus: 'n_bitacora', l: 'Movimientos registrados', v: fmtNum(tot), tono: 'green', nota: 'Desde el inicio' },
-    { ilus: 'reloj', l: 'Hoy', v: fmtNum(d1), tono: 'blue', nota: 'Movimientos del día' },
-    { ilus: 'calendario', l: 'Últimos 7 días', v: fmtNum(d7), tono: 'violet', nota: 'Semana móvil' },
-    { ilus: 'k_dias', l: 'Últimos 30 días', v: fmtNum(d30), tono: 'gold', nota: 'Mes móvil' },
+    { ilus: 'n_bitacora', l: 'Movimientos registrados', v: fmtNum(tot), tono: 'green', nota: 'Desde el inicio', go: 'b-desde:|b-hasta:' },
+    { ilus: 'reloj', l: 'Hoy', v: fmtNum(d1), tono: 'blue', nota: 'Movimientos del día', go: `b-desde:${hoy}|b-hasta:` },
+    { ilus: 'calendario', l: 'Últimos 7 días', v: fmtNum(d7), tono: 'violet', nota: 'Semana móvil', go: `b-desde:${addDays(hoy, -6)}|b-hasta:` },
+    { ilus: 'k_dias', l: 'Últimos 30 días', v: fmtNum(d30), tono: 'gold', nota: 'Mes móvil', go: `b-desde:${addDays(hoy, -29)}|b-hasta:` },
   ]);
   animarCifras(root.querySelector('#b-res'));
 }
@@ -155,7 +155,7 @@ export default {
   async render(el) {
     root = el; pagina = 1;
     el.innerHTML = `${encabezado({ eyebrow: 'Auditoría', titulo: 'Bitácora', texto: 'Cada alta, cambio y acción: quién, qué y cuándo.', acciones: `<button class="btn btn-sheets" data-csv>${ICONO_SHEETS} Exportar</button>` })}
-      <div class="u-res" id="b-res">${'<div class="skeleton" style="height:76px"></div>'.repeat(4)}</div>
+      <div class="pt-kpis" id="b-res">${'<div class="skeleton" style="height:150px"></div>'.repeat(4)}</div>
       <div class="card"><div class="toolbar bit-filtros">
         <div class="search">${icon('search')}<input type="search" id="b-q" placeholder="Buscar por persona o registro" aria-label="Buscar" autocomplete="off"></div>
         <label class="sr-only" for="b-tabla">Módulo</label><select id="b-tabla"><option value="">Todos los módulos</option>${Object.entries(TABLAS).map(([k, [l]]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select>
@@ -167,6 +167,7 @@ export default {
     el.querySelector('#b-q').addEventListener('input', debounce(() => { pagina = 1; cargar(); }, 350));
     el.querySelectorAll('#b-tabla, #b-acc, #b-desde, #b-hasta').forEach((s) => s.addEventListener('change', () => { pagina = 1; cargar(); }));
     el.addEventListener('click', (e) => {
+      if (clicKpi(e, el, () => { pagina = 1; cargar(); })) return;
       if (e.target.closest('[data-action="retry"]')) { cargar(); return; }
       if (e.target.closest('[data-csv]')) { exportar(); return; }
       if (e.target.closest('[data-limpiar]')) { el.querySelectorAll('#b-q, #b-tabla, #b-acc, #b-desde, #b-hasta').forEach((i) => { i.value = ''; }); pagina = 1; cargar(); return; }

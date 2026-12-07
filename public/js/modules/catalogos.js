@@ -8,7 +8,7 @@ import {
   sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, checkForm, getCatalogos, invalidarCatalogos, fmtCant, unidad,
   esAlmacen, filtrosSesion, debounce, puntoReceta, animarCifras,
 } from '../core.js';
-import { encabezado, pestanas, coincide, resumenTiles } from '../ui.js';
+import { encabezado, pestanas, coincide, resumenTiles, clicKpi } from '../ui.js';
 
 const UNIDADES = ['kg', 'g', 'l', 'ml', 'pza'];
 let root = null, token = 0, cat = null;
@@ -22,9 +22,9 @@ function pintar() {
   const nuevo = root.querySelector('#ct-nuevo');
   nuevo.innerHTML = t === 'recetas' || alm ? `<button class="btn primary" data-nuevo>${icon('plus')} ${t === 'materias' ? 'Nueva materia prima' : t === 'proveedores' ? 'Nuevo proveedor' : 'Nueva receta'}</button>` : '';
   root.querySelector('#ct-res').innerHTML = resumenTiles([
-    { ilus: 'a_mp', l: 'Materias primas', v: cat.materias.length, tono: 'green', nota: 'En el catálogo' },
-    { ilus: 'proveedor', l: 'Proveedores', v: cat.proveedores.length, tono: 'blue', nota: 'Surten las recepciones' },
-    { ilus: 'receta', l: 'Recetas', v: cat.recetas.length, tono: 'gold', nota: 'Con su fórmula por batch' },
+    { ilus: 'a_mp', l: 'Materias primas', v: cat.materias.length, tono: 'green', nota: 'En el catálogo', go: 'tab:materias' },
+    { ilus: 'proveedor', l: 'Proveedores', v: cat.proveedores.length, tono: 'blue', nota: 'Surten las recepciones', go: 'tab:proveedores' },
+    { ilus: 'receta', l: 'Recetas', v: cat.recetas.length, tono: 'gold', nota: 'Con su fórmula por batch', go: 'tab:recetas' },
   ]);
   animarCifras(root.querySelector('#ct-res'));
   if (t === 'recetas') {
@@ -118,13 +118,14 @@ export default {
     root = el;
     if (params.tab) filtrosSesion.set('ct.tab', params.tab);
     el.innerHTML = `${encabezado({ eyebrow: 'Catálogos', titulo: 'Catálogos', texto: 'Materias primas, proveedores y recetas: la base de todo lo demás.', acciones: '<span id="ct-nuevo"></span>' })}
-      <div class="u-res" id="ct-res"></div><div id="ct-tabs"></div>
+      <div class="pt-kpis" id="ct-res"></div><div id="ct-tabs"></div>
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="ct-q" type="search" placeholder="Buscar por nombre o código" autocomplete="off"></div></div>
         <div id="ct-body"><div class="skeleton" style="height:300px"></div></div></div>`;
     refreshIcons();
     el.querySelector('#ct-q').addEventListener('input', debounce(pintar, 200));
     el.addEventListener('click', async (e) => {
       try {
+        if (clicKpi(e, el)) return;
         const tb = e.target.closest('[data-tab]');
         if (tb) { filtrosSesion.set('ct.tab', tb.dataset.tab); el.querySelector('#ct-q').value = ''; pintar(); return; }
         if (e.target.closest('[data-action="retry"]')) { await cargar(); return; }

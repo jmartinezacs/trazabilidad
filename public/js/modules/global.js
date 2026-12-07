@@ -8,7 +8,7 @@ import {
   sb, esc, icon, refreshIcons, errorState, emptyState, fetchAll, getCatalogos, getLotes, invalidarLotes, fmtCant, fmtNum, fmtDate,
   filtrosSesion, debounce, animarCifras, todayISO, addDays,
 } from '../core.js';
-import { encabezado, coincide, resumenTiles, chipsEstado } from '../ui.js';
+import { encabezado, coincide, resumenTiles, chipsEstado, clicKpi } from '../ui.js';
 
 const ESTADOS = ['Con inventario', 'Por agotarse', 'Sin inventario'];
 let root = null, token = 0, datos = null;
@@ -23,9 +23,9 @@ function pintar() {
   const todas = datos.filas;
   const conteo = Object.fromEntries(ESTADOS.map((e) => [e, todas.filter((f) => estado(f) === e).length]));
   root.querySelector('#gl-res').innerHTML = resumenTiles([
-    { ilus: 'paquete', l: 'Con inventario', v: conteo['Con inventario'], tono: 'teal', nota: 'Materias primas listas para usarse' },
-    { ilus: 'k_atencion', l: 'Por agotarse', v: conteo['Por agotarse'], tono: 'gold', nota: 'Todo lo que queda está reservado o retenido' },
-    { ilus: 'stock_bajo', l: 'Sin inventario', v: conteo['Sin inventario'], tono: 'red', nota: 'Materias primas en cero' },
+    { ilus: 'paquete', l: 'Con inventario', v: conteo['Con inventario'], tono: 'teal', nota: 'Materias primas listas para usarse', go: 'chip:Con inventario' },
+    { ilus: 'k_atencion', l: 'Por agotarse', v: conteo['Por agotarse'], tono: 'gold', nota: 'Todo lo que queda está reservado o retenido', go: 'chip:Por agotarse' },
+    { ilus: 'stock_bajo', l: 'Sin inventario', v: conteo['Sin inventario'], tono: 'red', nota: 'Materias primas en cero', go: 'chip:Sin inventario' },
   ]);
   animarCifras(root.querySelector('#gl-res'));
   root.querySelector('#gl-chips').innerHTML = chipsEstado(ESTADOS, conteo, est());
@@ -79,13 +79,14 @@ export default {
   async render(el) {
     root = el; datos = null;
     el.innerHTML = `${encabezado({ eyebrow: 'Inventario', titulo: 'Inventario global', texto: 'Cuánto hay de cada materia prima, sumando todos sus lotes.' })}
-      <div class="u-res" id="gl-res"></div>
+      <div class="pt-kpis" id="gl-res"></div>
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="gl-q" type="search" placeholder="Buscar materia prima o código" autocomplete="off" value="${esc(filtrosSesion.get('gl.q') || '')}"></div></div>
         <div id="gl-chips"></div>
         <div id="gl-body"><div class="skeleton" style="height:320px"></div></div></div>`;
     refreshIcons();
     el.querySelector('#gl-q').addEventListener('input', debounce((e) => { filtrosSesion.set('gl.q', e.target.value); pintar(); }, 200));
     el.addEventListener('click', (e) => {
+      if (clicKpi(e, el)) return;
       const ch = e.target.closest('[data-est]');
       if (ch) { filtrosSesion.set('gl.est', ch.dataset.est); pintar(); return; }
       if (e.target.closest('[data-action="retry"]')) cargar();

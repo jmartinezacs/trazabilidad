@@ -7,7 +7,7 @@ import {
   sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, fetchAll, getCatalogos, getLotes, invalidarLotes, fmtCant, fmtDate,
   chipEtiqueta, chipLote, esAlmacen, emoji, confirmDialog, filtrosSesion, debounce, animarCifras,
 } from '../core.js';
-import { encabezado, pestanas, coincide, resumenTiles } from '../ui.js';
+import { encabezado, pestanas, coincide, resumenTiles, clicKpi } from '../ui.js';
 
 // Disponible de cada lote (vista disponible_lote_traz)
 export const cargarDisponible = () => fetchAll(() => sb.from('disponible_lote_traz').select('lote_id, materia_prima_id, disponible'));
@@ -35,10 +35,10 @@ function pintar() {
   const lista = (t === 'lote' ? activos : agotados).filter((f) => !q || coincide(q, f.mp?.nombre, f.lote?.lote_interno, f.lote?.lote_proveedor, f.prov?.nombre));
   const retenidos = activos.filter((f) => f.lote?.retenido).length;
   root.querySelector('#inv-res').innerHTML = t === 'lote' ? resumenTiles([
-    { ilus: 'n_lotes', l: 'Lotes con inventario', v: activos.length, tono: 'green', nota: 'Con disponible mayor a cero' },
-    { ilus: 'paquete', l: 'Materias primas', v: new Set(activos.map((f) => f.materia_prima_id)).size, tono: 'teal', nota: 'Representadas en los lotes' },
-    { ilus: 'mp_retenida', l: 'Lotes retenidos', v: retenidos, tono: retenidos ? 'red' : 'slate', nota: 'Fuera del FIFO por calidad' },
-  ]) : resumenTiles([{ ilus: 'stock_bajo', l: 'Lotes agotados', v: agotados.length, tono: 'slate', nota: 'Con todo su historial' }]);
+    { ilus: 'n_lotes', l: 'Lotes con inventario', v: activos.length, tono: 'green', nota: 'Con disponible mayor a cero', go: '@inv-body' },
+    { ilus: 'paquete', l: 'Materias primas', v: new Set(activos.map((f) => f.materia_prima_id)).size, tono: 'teal', nota: 'Representadas en los lotes', go: '#/global' },
+    { ilus: 'mp_retenida', l: 'Lotes retenidos', v: retenidos, tono: retenidos ? 'red' : 'slate', nota: 'Fuera del FIFO por calidad', go: '@inv-body' },
+  ]) : resumenTiles([{ ilus: 'stock_bajo', l: 'Lotes agotados', v: agotados.length, tono: 'slate', nota: 'Con todo su historial', go: '@inv-body' }]);
   animarCifras(root.querySelector('#inv-res'));
   if (!lista.length) {
     body.innerHTML = emptyState({ ico: 'search-x', title: q ? 'Nada coincide con la búsqueda' : t === 'lote' ? 'Sin lotes con inventario disponible' : 'Todavía no hay lotes agotados' });
@@ -78,13 +78,14 @@ export default {
   async render(el) {
     root = el; datos = null;
     el.innerHTML = `${encabezado({ eyebrow: 'Inventario', titulo: 'Inventario por lote', texto: 'Cuánto queda de cada lote; los agotados pasan a Históricos.' })}
-      <div class="u-res" id="inv-res"></div>
+      <div class="pt-kpis" id="inv-res"></div>
       <div id="inv-tabs"></div>
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="inv-q" type="search" placeholder="Buscar materia prima, lote o proveedor" autocomplete="off" value="${esc(filtrosSesion.get('inv.q') || '')}"></div></div>
         <div id="inv-body"><div class="skeleton" style="height:320px"></div></div></div>`;
     refreshIcons();
     el.querySelector('#inv-q').addEventListener('input', debounce((e) => { filtrosSesion.set('inv.q', e.target.value); pintar(); }, 200));
     el.addEventListener('click', async (e) => {
+      if (clicKpi(e, el)) return;
       const tb = e.target.closest('[data-tab]');
       if (tb) { filtrosSesion.set('inv.tab', tb.dataset.tab); pintar(); return; }
       if (e.target.closest('[data-action="retry"]')) { cargar(true); return; }

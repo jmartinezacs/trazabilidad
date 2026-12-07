@@ -8,7 +8,7 @@ import {
   sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, confirmDialog, getCatalogos, fetchAll, fmtDate, fmtCant, fmtNum,
   filtrosSesion, debounce, puntoReceta, chipLote, todayISO, state, emoji, animarCifras,
 } from '../core.js';
-import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, seccionarPorFecha, htmlSecciones, resumenTiles } from '../ui.js';
+import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, seccionarPorFecha, htmlSecciones, resumenTiles, clicKpi } from '../ui.js';
 
 let root = null, token = 0, filas = [], cortes = new Map(), cat = null, fechas = null, abiertos = new Set();
 const puedeCortar = () => ['Supervisor', 'Almacén', 'Administrador'].includes(state.profile?.rol);
@@ -47,9 +47,9 @@ function pintar() {
   const hoy = filas.filter((a) => a.plan.fecha === todayISO());
   const surtHoy = hoy.reduce((s, a) => s + Number(a.cantidad_asignada), 0), usHoy = hoy.reduce((s, a) => s + usado(a), 0);
   root.querySelector('#co-res').innerHTML = resumenTiles([
-    { ilus: 'cono_traz', l: 'Conos de hoy', v: hoy.length, tono: 'blue', nota: 'Lotes cárnicos surtidos hoy' },
-    { ilus: 'acond_carnicos', l: 'Registrado hoy', v: fmtCant(usHoy, 'kg'), tono: 'green', nota: `De ${fmtCant(surtHoy, 'kg')} surtidos` },
-    { ilus: 'k_atencion', l: 'Por registrar hoy', v: fmtCant(Math.max(0, surtHoy - usHoy), 'kg'), tono: 'gold', nota: 'Material surtido sin batch' },
+    { ilus: 'cono_traz', l: 'Conos de hoy', v: hoy.length, tono: 'blue', nota: 'Lotes cárnicos surtidos hoy', go: '@co-body' },
+    { ilus: 'acond_carnicos', l: 'Registrado hoy', v: fmtCant(usHoy, 'kg'), tono: 'green', nota: `De ${fmtCant(surtHoy, 'kg')} surtidos`, go: '@co-body' },
+    { ilus: 'k_atencion', l: 'Por registrar hoy', v: fmtCant(Math.max(0, surtHoy - usHoy), 'kg'), tono: 'gold', nota: 'Material surtido sin batch', go: '@co-body' },
   ]);
   animarCifras(root.querySelector('#co-res'));
   if (!lista.length) { body.innerHTML = emptyState({ ico: 'beef', title: filas.length ? 'Nada coincide con la búsqueda' : 'No hay cárnicos surtidos en este rango de fechas' }); refreshIcons(); return; }
@@ -126,7 +126,7 @@ export default {
     root = el; abiertos = new Set();
     const rango = filtrosSesion.get('co.fechas') || rangoPorDefecto(2, 1);
     el.innerHTML = `${encabezado({ eyebrow: 'Acondicionamiento', titulo: 'Corte de cárnicos', texto: 'Lo real: de cada cono surtido, cuánto se usó en cada batch.' })}
-      <div class="u-res" id="co-res"></div>
+      <div class="pt-kpis" id="co-res"></div>
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="co-q" type="search" placeholder="Buscar receta, materia prima, lote o cono" autocomplete="off"></div>${filtroFechas('co', rango)}</div>
         <p class="hint tz-nota">${icon('traffic-cone')} Lo registrado de un cono nunca puede pasar de lo que se surtió en él.</p></div>
       <div id="co-body"><div class="skeleton" style="height:320px"></div></div>`;
@@ -135,6 +135,7 @@ export default {
     el.querySelector('#co-q').addEventListener('input', debounce(pintar, 200));
     el.addEventListener('click', async (e) => {
       try {
+        if (clicKpi(e, el)) return;
         if (e.target.closest('[data-action="retry"]')) { await cargar(); return; }
         const rc = e.target.closest('[data-corte]');
         if (rc) { const a = filas.find((x) => x.id === rc.dataset.corte); if (a && await registrar(a)) await cargar(); return; }

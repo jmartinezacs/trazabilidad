@@ -2,7 +2,7 @@
 // Componentes comunes de las vistas de Evaluación de proveedores: tarjetas, detalle,
 // línea de tiempo, filtros por estado y periodo.
 // =====================================================================
-import { esc, icon, fmtDateTime, fmtDate, sb, toast, errMsg, refreshIcons, todayISO, addDays, emoji, openModal } from './core.js';
+import { esc, icon, fmtDateTime, fmtDate, sb, toast, errMsg, refreshIcons, todayISO, addDays, emoji, openModal, kpiHTML, fmtNum, navigate } from './core.js';
 
 // Dato del detalle: etiqueta y valor (valor en HTML ya escapado)
 export const dato = (label, valorHTML, cls = '') => `<div class="md-dato ${cls}"><small>${esc(label)}</small><div>${valorHTML ?? '<span class="cell-sub">—</span>'}</div></div>`;
@@ -122,8 +122,21 @@ export const seccionFicha = (ilus, titulo, contenido, extra = '') => `<section c
 
 // ---------- Tarjetas de resumen (KPI compactos) ----------
 // [{ ilus, l, v, tono: green|gold|blue|slate|red|violet|teal, nota }]
-export const resumenTiles = (lista) => lista.map((t, i) => `<div class="st t-${esc(t.tono || 'green')}" style="--i:${i}${t.color ? `;--sc:${esc(t.color)}` : ''}">
-  <span class="st-ico">${emoji(t.ilus)}</span><div class="st-txt"><b data-cifra>${esc(String(t.v))}</b><small>${esc(t.l)}</small>${t.nota ? `<em>${esc(t.nota)}</em>` : ''}</div></div>`).join('');
+// Desde v3.14.0 usan el indicador estándar (kpiHTML, como el Panel de Gestión documental); t.go = «Ver detalle»
+export const resumenTiles = (lista) => lista.map((t) => kpiHTML({ tono: t.tono || 'green', ilus: t.ilus, label: t.l, valor: typeof t.v === 'number' ? fmtNum(t.v) : String(t.v), desc: t.nota || '', go: t.go || '', barra: t.barra ?? null })).join('');
+// «Ver detalle» de un indicador: '#/ruta' navega, '@id' baja a esa sección, 'chip:X' y 'tab:X' tocan ese filtro o pestaña y
+// 'id:valor|id:valor' llena los campos de la vista y llama alFiltrar. Devuelve true si el clic fue en un indicador.
+export function clicKpi(e, raiz, alFiltrar) {
+  const k = e.target.closest('.kx[data-go]'); if (!k) return false;
+  const g = k.dataset.go, [tipo, ...r] = g.split(':'), v = r.join(':');
+  if (g.startsWith('#')) navigate(g);
+  else if (g.startsWith('@')) raiz.querySelector(`#${g.slice(1)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else if (tipo === 'chip') raiz.querySelector(`[data-est="${CSS.escape(v)}"]:not(.kx)`)?.click();
+  else if (tipo === 'tab') raiz.querySelector(`[data-tab="${CSS.escape(v)}"]:not(.kx)`)?.click();
+  else { g.split('|').forEach((par) => { const [id, ...x] = par.split(':'); const c = raiz.querySelector(`#${id}`); if (c) c.value = x.join(':'); }); alFiltrar?.(); }
+  return true;
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('.kx[data-go]')) e.target.click(); });
 
 // ---------- Trazabilidad: rango de fechas (desde / hasta) con «Hoy» ----------
 // Los valores se recuerdan durante la sesión (filtrosSesion) para que el realtime y la navegación no los borren.

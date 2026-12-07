@@ -4,7 +4,7 @@
 // días de colchón después de usarse (tarea traz_liberar_conos, 23:00 UTC).
 // =====================================================================
 import { sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, checkForm, getCatalogos, invalidarCatalogos, fmtDate, esAlmacen, filtrosSesion, debounce, animarCifras } from '../core.js';
-import { encabezado, chipsEstado, resumenTiles } from '../ui.js';
+import { encabezado, chipsEstado, resumenTiles, clicKpi } from '../ui.js';
 
 let root = null, token = 0, conos = [], uso = new Map(), cat = null;
 const est = () => filtrosSesion.get('cn.est') || '';
@@ -17,9 +17,9 @@ function pintar() {
   const E = ['Disponible', 'En uso', 'Desactivado'];
   root.querySelector('#cn-chips').innerHTML = chipsEstado(E, Object.fromEntries(E.map((e) => [e, conos.filter((c) => estado(c) === e).length])), est());
   root.querySelector('#cn-res').innerHTML = resumenTiles([
-    { ilus: 'cono_traz', l: 'Conos activos', v: conos.filter((c) => c.activo).length, tono: 'blue', nota: `de ${conos.length} registrados` },
-    { ilus: 'activo', l: 'Disponibles', v: conos.filter((c) => c.activo && c.disponible).length, tono: 'green', nota: 'Listos para asignarse' },
-    { ilus: 'cono_en_uso', l: 'En uso', v: conos.filter((c) => c.activo && !c.disponible).length, tono: 'gold', nota: 'Pegados a una asignación' },
+    { ilus: 'cono_traz', l: 'Conos activos', v: conos.filter((c) => c.activo).length, tono: 'blue', nota: `de ${conos.length} registrados`, go: 'chip:' },
+    { ilus: 'activo', l: 'Disponibles', v: conos.filter((c) => c.activo && c.disponible).length, tono: 'green', nota: 'Listos para asignarse', go: 'chip:Disponible' },
+    { ilus: 'cono_en_uso', l: 'En uso', v: conos.filter((c) => c.activo && !c.disponible).length, tono: 'gold', nota: 'Pegados a una asignación', go: 'chip:En uso' },
   ]);
   animarCifras(root.querySelector('#cn-res'));
   const lista = conos.filter((c) => (!est() || estado(c) === est()) && (!q || String(c.numero).toLowerCase().includes(q)));
@@ -71,13 +71,14 @@ export default {
   async render(el) {
     root = el;
     el.innerHTML = `${encabezado({ eyebrow: 'Almacén', titulo: 'Conos', texto: 'Cuáles están libres y a qué asignación está ligado cada uno.', acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} Nuevo cono</button>` : '' })}
-      <div class="u-res" id="cn-res"></div>
+      <div class="pt-kpis" id="cn-res"></div>
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="cn-q" type="search" placeholder="Buscar número de cono" autocomplete="off"></div></div><div id="cn-chips"></div>
         <div id="cn-body"><div class="skeleton" style="height:300px"></div></div></div>`;
     refreshIcons();
     el.querySelector('#cn-q').addEventListener('input', debounce(pintar, 200));
     el.addEventListener('click', async (e) => {
       try {
+        if (clicKpi(e, el)) return;
         const ch = e.target.closest('[data-est]');
         if (ch) { filtrosSesion.set('cn.est', ch.dataset.est); pintar(); return; }
         if (e.target.closest('[data-nuevo]')) { if (await formulario()) await cargar(); return; }
