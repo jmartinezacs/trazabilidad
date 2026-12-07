@@ -19,7 +19,7 @@ function pintar() {
   root.querySelector('#cn-res').innerHTML = resumenTiles([
     { ilus: 'cono_traz', l: 'Conos activos', v: conos.filter((c) => c.activo).length, tono: 'blue', nota: `de ${conos.length} registrados` },
     { ilus: 'activo', l: 'Disponibles', v: conos.filter((c) => c.activo && c.disponible).length, tono: 'green', nota: 'Listos para asignarse' },
-    { ilus: 'abastecimiento', l: 'En uso', v: conos.filter((c) => c.activo && !c.disponible).length, tono: 'gold', nota: 'Pegados a una asignación' },
+    { ilus: 'cono_en_uso', l: 'En uso', v: conos.filter((c) => c.activo && !c.disponible).length, tono: 'gold', nota: 'Pegados a una asignación' },
   ]);
   animarCifras(root.querySelector('#cn-res'));
   const lista = conos.filter((c) => (!est() || estado(c) === est()) && (!q || String(c.numero).toLowerCase().includes(q)));
