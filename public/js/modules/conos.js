@@ -17,7 +17,7 @@ function pintar() {
   const E = ['Disponible', 'En uso', 'Desactivado'];
   root.querySelector('#cn-chips').innerHTML = chipsEstado(E, Object.fromEntries(E.map((e) => [e, conos.filter((c) => estado(c) === e).length])), est());
   root.querySelector('#cn-res').innerHTML = resumenTiles([
-    { ilus: 'k_cono_traz', l: 'Conos activos', v: conos.filter((c) => c.activo).length, tono: 'blue', nota: `de ${conos.length} registrados` },
+    { ilus: 'cono_traz', l: 'Conos activos', v: conos.filter((c) => c.activo).length, tono: 'blue', nota: `de ${conos.length} registrados` },
     { ilus: 'activo', l: 'Disponibles', v: conos.filter((c) => c.activo && c.disponible).length, tono: 'green', nota: 'Listos para asignarse' },
     { ilus: 'abastecimiento', l: 'En uso', v: conos.filter((c) => c.activo && !c.disponible).length, tono: 'gold', nota: 'Pegados a una asignación' },
   ]);

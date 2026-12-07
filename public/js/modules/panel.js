@@ -58,7 +58,7 @@ function pintar() {
   const hoy = todayISO();
   const alertas = [];
   if (d.incompletos > 0) alertas.push({ t: `${plural(d.incompletos, 'plan incompleto', 'planes incompletos')}`, s: 'Les falta material para producir', nivel: 'Alta', cls: 'bad', ilus: 'n_alerta', go: '#/abastecimiento' });
-  if (d.sinStock > 0) alertas.push({ t: `${plural(d.sinStock, 'materia prima', 'materias primas')} sin inventario`, s: 'Revisa el inventario global', nivel: 'Media', cls: 'warn', ilus: 'k_stock', go: '#/global' });
+  if (d.sinStock > 0) alertas.push({ t: `${plural(d.sinStock, 'materia prima', 'materias primas')} sin inventario`, s: 'Revisa el inventario global', nivel: 'Media', cls: 'warn', ilus: 'stock_bajo', go: '#/global' });
   box.innerHTML = `${seccion('Resumen del día', hoy.split('-').reverse().join('/'))}
     ${resumenDia(d, d.cat)}
     ${seccion('Indicadores', '')}
@@ -66,7 +66,7 @@ function pintar() {
       ${kpiHTML({ tono: 'red', ilus: 'abastecimiento', label: 'Abasto incompleto', valor: fmtNum(d.incompletos), desc: 'Planes a los que les falta material', go: '#/abastecimiento' })}
       ${kpiHTML({ tono: 'amber', ilus: 'acond_carnicos', label: 'Corte pendiente', valor: fmtCant(d.cortePend, 'kg'), desc: 'Cárnicos surtidos hoy sin batch registrado', go: '#/corte', texto: true })}
       ${kpiHTML({ tono: 'teal', ilus: 'n_lotes', label: 'Lotes activos', valor: fmtNum(d.lotesActivos), desc: `${fmtNum(d.retenidos)} retenidos por calidad`, go: '#/inventario' })}
-      ${kpiHTML({ tono: 'slate', ilus: 'k_stock', label: 'Sin inventario', valor: fmtNum(d.sinStock), desc: 'Materias primas en cero', go: '#/global' })}
+      ${kpiHTML({ tono: 'slate', ilus: 'stock_bajo', label: 'Sin inventario', valor: fmtNum(d.sinStock), desc: 'Materias primas en cero', go: '#/global' })}
     </div>
     ${seccion('Alertas de inventario', '')}
     <div class="card tz-alertas">${alertas.length ? alertas.map((a) => `<button type="button" class="pend-item" data-go="${a.go}"><span class="pend-ico">${emoji(a.ilus)}</span><span class="pend-txt"><b>${esc(a.t)}</b><small>${esc(a.s)}</small></span><span class="pill ${a.cls}">${a.nivel}</span></button>`).join('')

@@ -167,9 +167,9 @@ export const nombreDe = (id, cat) => cat?.usuario(id)?.nombre || '—';
 export const ICONOS_3D = new Set([ // Paquete de imágenes realistas (v1, 115 imágenes)
   'a_elaboracion', 'a_mp', 'a_otros', 'a_procesos', 'abastecimiento', 'acond_carnicos', 'acond_vegetales', 
   'activo', 'ajuste_potenciometro', 'ajuste_termometro', 'almacen_pt', 'almacenamiento', 'amanecer', 
-  'atardecer', 'auxiliar', 'bpm', 'calendario', 'calidad', 'camara', 'celular', 'chicharo', 'choque_termico', 
+  'atardecer', 'atrasada', 'auxiliar', 'bpm', 'buscar_vacio', 'calendario', 'calidad', 'camara', 'celular', 'chicharo', 'choque_termico', 
   'cloro', 'cocimiento', 'cohete', 'congelacion', 'contenedores', 'control_grapas', 'control_pesos', 
-  'control_rafia', 'deteccion_me', 'encestado', 'envasado', 'eq_blast', 'eq_bomba', 'eq_bomba_sci', 
+  'control_rafia', 'cono_traz', 'deteccion_me', 'encestado', 'envasado', 'eq_blast', 'eq_bomba', 'eq_bomba_sci', 
   'eq_campana', 'eq_chiller', 'eq_codificadora', 'eq_compresor', 'eq_contenedor', 'eq_cuter', 'eq_embutidora', 
   'eq_envasadora', 'eq_esclusa', 'eq_espumadora', 'eq_extractor', 'eq_hidrolavadora', 'eq_lavadora', 
   'eq_marmita', 'eq_molino', 'eq_puerta', 'eq_rayosx', 'eq_refrigerador', 'eq_secabotas', 'eq_tunel', 
@@ -179,10 +179,10 @@ export const ICONOS_3D = new Set([ // Paquete de imágenes realistas (v1, 115 im
   'microbiologia', 'monitor', 'n_alerta', 'n_avisos', 'n_ayuda', 'n_bitacora', 'n_catalogos', 'n_correctivo', 
   'n_equipos', 'n_importar', 'n_insignias', 'n_panel', 'n_perfil', 'n_preventivo', 'n_reportes', 'n_ruta', 
   'n_rutina', 'n_solicitudes', 'n_usuarios', 'n_lotes', 'n_recetas', 'k_stock', 'paquete', 'pastilla', 'personas', 'proc_carnicos', 
-  'proc_vegetales', 'produccion', 'proveedor', 'recepcion', 'receta', 'reloj', 'res', 'supervision', 'tableta', 
+  'proc_vegetales', 'produccion', 'proveedor', 'recepcion', 'receta', 'reloj', 'res', 'stock_bajo', 'supervision', 'tableta', 
   'turno',
 ]);
-const ICO3D_VER = '33';
+const ICO3D_VER = '34';
 export function con3d(n) { return !!n && ICONOS_3D.has(n); }
 document.addEventListener('error', (e) => {
   const img = e.target;
@@ -450,7 +450,7 @@ export function bindCounters(root) {
 
 // ---------- Estados vacíos ----------
 // Ilustración de los estados vacíos según el ícono pedido
-const ILUS_VACIO = { award: 'calidad', 'badge-check': 'activo', 'clipboard-list': 'n_bitacora', history: 'reloj', 'search-x': 'paquete', users: 'personas', inbox: 'paquete' };
+const ILUS_VACIO = { award: 'calidad', 'badge-check': 'activo', 'clipboard-list': 'n_bitacora', history: 'reloj', 'search-x': 'buscar_vacio', users: 'personas', inbox: 'paquete' };
 export function emptyState({ ico = 'inbox', title, text = '', action = '' }) {
   return `<div class="empty"><div class="empty-ico${ILUS_VACIO[ico] ? ' ilus' : ''}">${ILUS_VACIO[ico] ? emoji(ILUS_VACIO[ico]) : icon(ico)}</div><b>${esc(title)}</b>${text ? `<p>${esc(text)}</p>` : ''}${action}</div>`;
 }

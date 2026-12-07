@@ -20,7 +20,7 @@ function tarjetaCono(a) {
   const pct = surtido > 0 ? Math.min(100, (us / surtido) * 100) : 0, cono = a.cono_id ? cat.cono(a.cono_id)?.numero : null;
   const lista = (cortes.get(a.id) || []).slice().sort((x, y) => x.batch - y.batch);
   return `<div class="tz-cono ${resta <= 0.009 ? 'lleno' : ''}">
-    <div class="tz-cono-h"><span class="tz-cono-n ${cono ? '' : 'sin'}" data-largo="${Math.min(String(cono ?? '').length, 6)}" title="${cono ? `Cono ${esc(cono)}` : 'Sin cono'}"><img src="iconos3d/cono_traz.webp?v=1" alt="" decoding="async"><b>${cono ? esc(cono) : '—'}</b></span>
+    <div class="tz-cono-h"><span class="tz-cono-n ${cono ? '' : 'sin'}" data-largo="${Math.min(String(cono ?? '').length, 6)}" title="${cono ? `Cono ${esc(cono)}` : 'Sin cono'}">${emoji('cono_traz')}<b>${cono ? esc(cono) : '—'}</b></span>
       <span class="tz-cono-t"><b>${esc(mp?.nombre || '—')}</b><small>${chipLote(a.lote?.lote_interno)} ${a.lote?.lote_proveedor ? chipLote(a.lote.lote_proveedor, 'gray') : ''}</small></span></div>
     <div class="tz-cono-cif"><span><small>Surtido</small><b>${fmtCant(surtido, u)}</b></span><span><small>Utilizado</small><b>${fmtCant(us, u)}</b></span><span><small>Resta</small><b class="${resta <= 0.009 ? 'ok' : ''}">${fmtCant(resta, u)}</b></span></div>
     <span class="tz-cono-barra" aria-hidden="true"><i style="width:${pct}%"></i></span>
@@ -47,7 +47,7 @@ function pintar() {
   const hoy = filas.filter((a) => a.plan.fecha === todayISO());
   const surtHoy = hoy.reduce((s, a) => s + Number(a.cantidad_asignada), 0), usHoy = hoy.reduce((s, a) => s + usado(a), 0);
   root.querySelector('#co-res').innerHTML = resumenTiles([
-    { ilus: 'k_cono_traz', l: 'Conos de hoy', v: hoy.length, tono: 'blue', nota: 'Lotes cárnicos surtidos hoy' },
+    { ilus: 'cono_traz', l: 'Conos de hoy', v: hoy.length, tono: 'blue', nota: 'Lotes cárnicos surtidos hoy' },
     { ilus: 'acond_carnicos', l: 'Registrado hoy', v: fmtCant(usHoy, 'kg'), tono: 'green', nota: `De ${fmtCant(surtHoy, 'kg')} surtidos` },
     { ilus: 'k_atencion', l: 'Por registrar hoy', v: fmtCant(Math.max(0, surtHoy - usHoy), 'kg'), tono: 'gold', nota: 'Material surtido sin batch' },
   ]);

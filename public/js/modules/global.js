@@ -25,7 +25,7 @@ function pintar() {
   root.querySelector('#gl-res').innerHTML = resumenTiles([
     { ilus: 'paquete', l: 'Con inventario', v: conteo['Con inventario'], tono: 'teal', nota: 'Materias primas listas para usarse' },
     { ilus: 'k_atencion', l: 'Por agotarse', v: conteo['Por agotarse'], tono: 'gold', nota: 'Todo lo que queda está reservado o retenido' },
-    { ilus: 'k_stock', l: 'Sin inventario', v: conteo['Sin inventario'], tono: 'red', nota: 'Materias primas en cero' },
+    { ilus: 'stock_bajo', l: 'Sin inventario', v: conteo['Sin inventario'], tono: 'red', nota: 'Materias primas en cero' },
   ]);
   animarCifras(root.querySelector('#gl-res'));
   root.querySelector('#gl-chips').innerHTML = chipsEstado(ESTADOS, conteo, est());

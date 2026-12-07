@@ -37,7 +37,7 @@ export default {
         </section>
         <div class="pf-info">
           <section class="pf-bloque"><h3 class="pf-sec">${icon('briefcase')} Información laboral</h3>
-            <div class="pf-tiles t3">${fila('gafete', 'Puesto', p.puesto || 'Sin puesto registrado')}${fila('produccion', 'Área', p.area || 'Sin área registrada')}${fila(ROL_ILUS[p.rol] || 'gafete', 'Rol', p.rol)}</div></section>
+            <div class="pf-tiles t3">${fila('gafete', 'Puesto', p.puesto || 'Sin puesto registrado')}${fila('k_area', 'Área', p.area || 'Sin área registrada')}${fila(ROL_ILUS[p.rol] || 'gafete', 'Rol', p.rol)}</div></section>
           <section class="pf-bloque"><h3 class="pf-sec">${icon('shield-check')} Acceso y permisos</h3>
             <div class="pf-tiles t2">${fila('llave', 'Permisos', permisosDe(p))}${fila('reloj', 'Último acceso', user?.last_sign_in_at ? fmtDateTime(user.last_sign_in_at) : '—')}</div></section>
           <section class="pf-sistema"><span class="brand-logo pf-logo" aria-hidden="true"></span>
