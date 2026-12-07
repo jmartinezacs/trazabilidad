@@ -63,7 +63,7 @@ function pintar() {
     ${resumenDia(d, d.cat)}
     ${seccion('Indicadores', '')}
     <div class="grid grid-4 pn-kpis">
-      ${kpiHTML({ tono: 'red', ilus: 'abastecimiento', label: 'Abasto incompleto', valor: fmtNum(d.incompletos), desc: 'Planes a los que les falta material', go: '#/abastecimiento' })}
+      ${kpiHTML({ tono: 'red', ilus: 'abasto_incompleto', label: 'Abasto incompleto', valor: fmtNum(d.incompletos), desc: 'Planes a los que les falta material', go: '#/abastecimiento' })}
       ${kpiHTML({ tono: 'amber', ilus: 'acond_carnicos', label: 'Corte pendiente', valor: fmtCant(d.cortePend, 'kg'), desc: 'Cárnicos surtidos hoy sin batch registrado', go: '#/corte', texto: true })}
       ${kpiHTML({ tono: 'teal', ilus: 'n_lotes', label: 'Lotes activos', valor: fmtNum(d.lotesActivos), desc: `${fmtNum(d.retenidos)} retenidos por calidad`, go: '#/inventario' })}
       ${kpiHTML({ tono: 'slate', ilus: 'stock_bajo', label: 'Sin inventario', valor: fmtNum(d.sinStock), desc: 'Materias primas en cero', go: '#/global' })}

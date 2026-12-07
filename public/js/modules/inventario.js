@@ -37,7 +37,7 @@ function pintar() {
   root.querySelector('#inv-res').innerHTML = t === 'lote' ? resumenTiles([
     { ilus: 'n_lotes', l: 'Lotes con inventario', v: activos.length, tono: 'green', nota: 'Con disponible mayor a cero' },
     { ilus: 'paquete', l: 'Materias primas', v: new Set(activos.map((f) => f.materia_prima_id)).size, tono: 'teal', nota: 'Representadas en los lotes' },
-    { ilus: 'k_atencion', l: 'Lotes retenidos', v: retenidos, tono: retenidos ? 'red' : 'slate', nota: 'Fuera del FIFO por calidad' },
+    { ilus: 'mp_retenida', l: 'Lotes retenidos', v: retenidos, tono: retenidos ? 'red' : 'slate', nota: 'Fuera del FIFO por calidad' },
   ]) : resumenTiles([{ ilus: 'stock_bajo', l: 'Lotes agotados', v: agotados.length, tono: 'slate', nota: 'Con todo su historial' }]);
   animarCifras(root.querySelector('#inv-res'));
   if (!lista.length) {
