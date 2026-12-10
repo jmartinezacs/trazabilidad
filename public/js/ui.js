@@ -161,3 +161,6 @@ export function htmlSecciones(s, renderItem) {
   const sec = (t, ico, l) => (l.length ? `<div class="tz-sec">${icon(ico)}<b>${t}</b><em>${l.length}</em></div>${l.map(renderItem).join('')}` : '');
   return sec('Hoy', 'calendar-check', s.hoy) + sec('Próximas', 'calendar-clock', s.proximas) + sec('Anteriores', 'history', s.anteriores);
 }
+
+// Aviso fijo arriba de Plan y Abastecimiento (3.17.0): qué significa «Completo con excepción».
+export const avisoExcepcion = () => `<p class="tz-aviso">${icon('info')}<span><b>Completo con excepción</b> significa que hubo cambios en la producción: por ejemplo, se redujeron los batches programados o se usó más de una materia prima y menos de otra.</span></p>`;

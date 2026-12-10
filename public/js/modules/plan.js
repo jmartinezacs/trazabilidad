@@ -8,7 +8,7 @@ import {
   sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, confirmDialog, checkForm, getCatalogos, fmtDate, fmtNum, esAlmacen,
   filtrosSesion, debounce, puntoReceta, estatusPill, personaId, todayISO, navigate,
 } from '../core.js';
-import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado } from '../ui.js';
+import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado, avisoExcepcion } from '../ui.js';
 
 const ESTATUS = ['Sin generar', 'Completo', 'Completo con excepción', 'Incompleto'];
 let root = null, token = 0, planes = [], cat = null, fechas = null;
@@ -93,6 +93,7 @@ export default {
     root = el;
     const rango = filtrosSesion.get('pl.fechas') || rangoPorDefecto(30, 2);
     el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Plan de producción', texto: 'Qué receta, cuántos batches y para cuándo se produce.', acciones: esAlmacen() ? `<button class="btn primary" data-nuevo>${icon('plus')} Nuevo plan</button>` : '' })}
+      ${avisoExcepcion()}
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="pl-q" type="search" placeholder="Buscar receta" autocomplete="off"></div>${filtroFechas('pl', rango)}</div>
         <div id="pl-chips"></div><div id="pl-body"><div class="skeleton" style="height:320px"></div></div></div>`;
     refreshIcons();

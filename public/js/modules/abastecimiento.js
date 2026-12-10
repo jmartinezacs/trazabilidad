@@ -9,7 +9,7 @@ import {
   sb, esc, icon, refreshIcons, toast, errMsg, errorState, emptyState, openModal, confirmDialog, checkForm, getCatalogos, getLotes, invalidarLotes,
   fmtDate, fmtCant, fmtNum, unidad, esAlmacen, puedeRecibir, filtrosSesion, debounce, puntoReceta, estatusPill, chipEtiqueta, chipLote, todayISO, addDays, invalidarCatalogos, textoBatches, COLORES_ETIQUETA, emoji,
 } from '../core.js';
-import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado, seccionarPorFecha, htmlSecciones } from '../ui.js';
+import { encabezado, coincide, filtroFechas, montarFechas, rangoPorDefecto, chipsEstado, seccionarPorFecha, htmlSecciones, avisoExcepcion } from '../ui.js';
 
 const ESTATUS = ['Sin generar', 'Completo', 'Completo con excepción', 'Incompleto'];
 let root = null, token = 0, planes = [], cat = null, lotes = null, fechas = null, abiertos = new Set(), resumenPdf = new Map();
@@ -295,6 +295,7 @@ export default {
     if (params.plan) abiertos.add(params.plan);
     const rango = filtrosSesion.get('ab.fechas') || rangoPorDefecto(30, 2);
     el.innerHTML = `${encabezado({ eyebrow: 'Producción', titulo: 'Abastecimiento', texto: 'Lo que necesita cada plan contra lo que cubre el FIFO.', acciones: esAlmacen() ? `<button class="btn primary" data-elegir>${icon('sparkles')} Generar abastecimiento</button>` : '' })}
+      ${avisoExcepcion()}
       <div class="card"><div class="toolbar"><div class="search">${icon('search')}<input id="ab-q" type="search" placeholder="Buscar receta" autocomplete="off"></div>${filtroFechas('ab', rango)}</div><div id="ab-chips"></div></div>
       <div id="ab-body"><div class="skeleton" style="height:320px"></div></div>`;
     refreshIcons();

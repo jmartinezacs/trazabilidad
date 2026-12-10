@@ -2310,3 +2310,7 @@ body.menu-open .fab-velo { display: none; }
 .tz-bchip svg { width: 13px; height: 13px; }
 .tz-cono > .btn { align-self: flex-start; }
 @media (max-width: 720px) { .tz-conos { grid-template-columns: 1fr; padding: 0; } }
+
+/* 3.17.0 · aviso «Completo con excepción» arriba de Plan y Abastecimiento */
+.tz-aviso { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--orange) 10%, transparent); border: 1px solid color-mix(in srgb, var(--orange) 30%, transparent); font-size: .9rem; line-height: 1.4; }
+.tz-aviso svg { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 1px; color: var(--orange); }
